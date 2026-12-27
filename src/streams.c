@@ -17,10 +17,9 @@ static int stream_sample_rate;
 static int stream_buffer_pos;
 static int stream_sample_length;	/* in usec */
 static int stream_param;
-static int frame_length;
+static int frame_length;		/* samples to generate this frame */
 static void (*stream_callback)(int param,INT16 *buffer,int length);
 float amount_frame_complete(void);
-float samples_this_frame=0.0;
 
 
 
@@ -38,29 +37,24 @@ void streams_sh_stop(void)
 }
 
 
+/* called at the end of each frame */
 void streams_sh_update(void)
 {
-
-	/* update the output buffer */
 	if (stream_buffer)
 	{
-		int len;
-		
-		samples_this_frame += (amount_frame_complete() * (float)frame_length);
-		len = (int)samples_this_frame - stream_buffer_pos;
-		//printf("samples_this_frame = %f\n",samples_this_frame);
-		
-		if (len > 0) {
-			(*stream_callback)(stream_param,stream_buffer+stream_buffer_pos,len);
-		}
-		sound_write((Uint8*)stream_buffer,(int)samples_this_frame);
-		
-		/* adjust next frame length */
-		samples_this_frame-=(int)samples_this_frame;
-		/* reset stream position */
-		stream_buffer_pos = 0;
-	}
+		int len = frame_length - stream_buffer_pos;
 
+		/* generate the rest of this frame */
+		if (len > 0)
+			(*stream_callback)(stream_param,stream_buffer+stream_buffer_pos,len);
+
+		sound_write(stream_buffer,frame_length);
+
+		/* start the next frame */
+		stream_buffer_pos = 0;
+		frame_length = sound_frame_length();
+		if (frame_length > BUFFER_LEN) frame_length = BUFFER_LEN;
+	}
 }
 
 
@@ -72,7 +66,7 @@ int stream_init(const char *name,int default_mixing_level,
 		return -1;
 
 	stream_sample_rate = sample_rate;
-	frame_length=stream_sample_rate / FPS;
+	frame_length = sound_frame_length();
 	stream_buffer_pos = 0;
 	if (sample_rate)
 		stream_sample_length = 1000000 / sample_rate;

@@ -17,8 +17,8 @@
 #include "memory.h"
 
 #define FPS 60.606060
-#define REFRESHTIME 1000/FPS
-#define Z80_VBL_CYCLES 3072000/FPS
+#define REFRESHTIME (1000/FPS)
+#define Z80_VBL_CYCLES (3072000/FPS)
 
 /*-- Version, date & time to display on startup ----------------------------*/
 #ifndef VERSION1
@@ -36,6 +36,7 @@ void sound_init(void);
 void sound_stop(void);
 void sound_update(void);
 void sound_toggle(void);
-int sound_write(Uint8 *data, int count);
+void sound_write(const Sint16 *data, int count);
+int sound_frame_length(void);
 
 #endif /* PACIFI3D_H */
