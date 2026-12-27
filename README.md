@@ -95,14 +95,24 @@ cmake --build build-win64
 
 See [COMPILING](COMPILING) for platform-specific notes and runtime DLL details.
 
+### Running under WSL
+
+The Linux build runs under WSL 2, but the Windows build is recommended for the best performance and sound. It can be started directly from a WSL shell:
+
+```sh
+./build-win64/pacifi3d.exe
+```
+
+For the Linux build, check that OpenGL is using your graphics card with `glxinfo -B` (from `glx-utils` on Fedora or `mesa-utils` on Debian/Ubuntu). The renderer should start with `D3D12`. If it says `llvmpipe`, everything is being drawn by the CPU and the game may run slowly. Updating your graphics driver in Windows and then running `wsl --shutdown` may fix this.
+
 ## To Do
 
-- [ ] Fix sound glitches
 - [ ] Pupils on the ghost eyes
 - [ ] Face on the scared ghost
 - [ ] The big Pac-Man on cutscenes
 - [ ] 3D fruit models
 - [ ] Make ~~controls~~ joystick rotate with Pac-Man in first-person view
+- [x] Fix sound glitches
 - [x] Zipped ROM support
 - [x] CRC ROM checking
 
