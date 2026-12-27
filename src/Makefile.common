@@ -1,5 +1,5 @@
 # Object files
-MAINOBJS = obj/pacifi3d.o obj/rom.o obj/memory.o obj/input.o obj/video.o \
+MAINOBJS = obj/pacifi3d.o obj/rom.o obj/zip.o obj/memory.o obj/input.o obj/video.o \
            obj/z80/z80.o obj/video3d.o obj/ghost.o obj/pacman.o \
            obj/sound.o obj/namco.o obj/streams.o
 PACINCLUDES = -I. -Iz80 -Iobj
@@ -17,6 +17,12 @@ obj/icon.h:	src/icon.bmp obj/bin2h$(EXE)
 		obj/bin2h$(EXE) src/icon.bmp $@ icon
 
 obj/pacifi3d.o:	obj/icon.h
+
+obj/rom.o:	src/rom.c src/zip.h src/pacifi3d.h
+		$(CC) $(CDEFS) $(PACINCLUDES) $(INCLUDES) $(CFLAGS) -c $< -o$@
+
+obj/zip.o:	src/zip.c src/zip.h
+		$(CC) $(CDEFS) $(PACINCLUDES) $(INCLUDES) $(CFLAGS) -c $< -o$@
 
 obj/%.o:	src/%.c src/pacifi3d.h
 		$(CC) $(CDEFS) $(PACINCLUDES) $(INCLUDES) $(CFLAGS) -c $< -o$@

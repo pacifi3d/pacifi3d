@@ -1,9 +1,12 @@
-Place Roms in subdirectories of this directory named with game name.
+Place arcade ROMs in this directory either as ZIP archives named after each
+game (e.g. puckman.zip) or unzipped in subdirectories named after each game
+(e.g. puckman/).
 
-e.g. put the roms for puckman in a subdirectory called puckman.
+ROMs are verified by CRC-32 and will automatically fall back to matching CRCs
+regardless of filename (including files shared from puckman.zip or puckman/).
 
-supported romsets are:
- *    puckman
+Supported romsets are:
+ *    puckman (default)
  *    puckmana
  *    puckmanf
  *    pacman

@@ -19,7 +19,7 @@ Once the scene is transformed into 3D, the camera can also be placed at the play
 ## Usage
 
 1. Build `pacifi3d` (see [Building](#building)) or obtain a binary for your system.
-2. Place unzipped arcade ROMs inside subdirectories of `roms/` named after each game (e.g., `roms/puckman/`). See [roms/rom.txt](roms/rom.txt) for details.
+2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details.
 3. Run the executable:
 
 ```sh
@@ -79,8 +79,8 @@ Supported targets: `linux`, `mingw`, `macosx` (or `make package` to build a sour
 - [ ] The big Pac-Man on cutscenes
 - [ ] 3D fruit models
 - [ ] Make ~~controls~~ joystick rotate with Pac-Man in first-person view
-- [ ] Zipped ROM support
-- [ ] CRC ROM checking
+- [x] Zipped ROM support
+- [x] CRC ROM checking
 
 ## Credits
 
