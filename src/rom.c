@@ -17,11 +17,16 @@
  */
 
 #include <ctype.h>
-#include <dirent.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#else
+#include <dirent.h>
 #include <sys/stat.h>
+#endif
 #include "pacifi3d.h"
 #include "zip.h"
 
@@ -110,10 +115,36 @@ static void add_zip_source(const char *path)
     rom_source_count++;
 }
 
+static int append_dir_entry(dir_entry **files, size_t *count, size_t *cap,
+                            const char *fullpath, const char *basename,
+                            size_t size)
+{
+    if (*count == *cap) {
+        size_t new_cap = (*cap == 0) ? 16 : (*cap) * 2;
+        dir_entry *tmp = (dir_entry *)realloc(*files, new_cap * sizeof(dir_entry));
+        if (!tmp) {
+            return -1;
+        }
+        *files = tmp;
+        *cap = new_cap;
+    }
+
+    (*files)[*count].path = rom_strdup(fullpath);
+    (*files)[*count].basename = rom_strdup(basename);
+    if (!(*files)[*count].path || !(*files)[*count].basename) {
+        free((*files)[*count].path);
+        free((*files)[*count].basename);
+        return -1;
+    }
+    (*files)[*count].size = size;
+    (*files)[*count].crc32 = 0;
+    (*files)[*count].crc_computed = 0;
+    (*count)++;
+    return 0;
+}
+
 static void add_dir_source(const char *dir_path, int skip_zips)
 {
-    DIR *dp;
-    struct dirent *de;
     dir_entry *files = NULL;
     size_t count = 0;
     size_t cap = 0;
@@ -122,54 +153,79 @@ static void add_dir_source(const char *dir_path, int skip_zips)
         return;
     }
 
-    dp = opendir(dir_path);
-    if (!dp) {
-        return;
-    }
-
-    while ((de = readdir(dp)) != NULL) {
-        char fullpath[512];
-        struct stat st;
-        int n;
-
-        if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) {
-            continue;
+#ifdef _WIN32
+    {
+        char pattern[512];
+        WIN32_FIND_DATAA fd;
+        HANDLE hfind;
+        int n = snprintf(pattern, sizeof(pattern), "%s/*", dir_path);
+        if (n < 0 || (size_t)n >= sizeof(pattern)) {
+            return;
         }
-        if (skip_zips && has_zip_ext(de->d_name)) {
-            continue;
+        hfind = FindFirstFileA(pattern, &fd);
+        if (hfind == INVALID_HANDLE_VALUE) {
+            return;
         }
-
-        n = snprintf(fullpath, sizeof(fullpath), "%s/%s", dir_path, de->d_name);
-        if (n < 0 || (size_t)n >= sizeof(fullpath)) {
-            continue;
-        }
-        if (stat(fullpath, &st) != 0 || !S_ISREG(st.st_mode)) {
-            continue;
-        }
-
-        if (count == cap) {
-            size_t new_cap = (cap == 0) ? 16 : cap * 2;
-            dir_entry *tmp = (dir_entry *)realloc(files, new_cap * sizeof(dir_entry));
-            if (!tmp) {
+        do {
+            char fullpath[512];
+            if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) {
+                continue;
+            }
+            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+                continue;
+            }
+            if (fd.nFileSizeHigh != 0) {
+                continue;
+            }
+            if (skip_zips && has_zip_ext(fd.cFileName)) {
+                continue;
+            }
+            n = snprintf(fullpath, sizeof(fullpath), "%s/%s", dir_path, fd.cFileName);
+            if (n < 0 || (size_t)n >= sizeof(fullpath)) {
+                continue;
+            }
+            if (append_dir_entry(&files, &count, &cap, fullpath,
+                                 fd.cFileName, (size_t)fd.nFileSizeLow) != 0) {
                 break;
             }
-            files = tmp;
-            cap = new_cap;
-        }
-
-        files[count].path = rom_strdup(fullpath);
-        files[count].basename = rom_strdup(de->d_name);
-        if (!files[count].path || !files[count].basename) {
-            free(files[count].path);
-            free(files[count].basename);
-            break;
-        }
-        files[count].size = (size_t)st.st_size;
-        files[count].crc32 = 0;
-        files[count].crc_computed = 0;
-        count++;
+        } while (FindNextFileA(hfind, &fd));
+        FindClose(hfind);
     }
-    closedir(dp);
+#else
+    {
+        DIR *dp = opendir(dir_path);
+        struct dirent *de;
+        if (!dp) {
+            return;
+        }
+        while ((de = readdir(dp)) != NULL) {
+            char fullpath[512];
+            struct stat st;
+            int n;
+
+            if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) {
+                continue;
+            }
+            if (skip_zips && has_zip_ext(de->d_name)) {
+                continue;
+            }
+
+            n = snprintf(fullpath, sizeof(fullpath), "%s/%s", dir_path, de->d_name);
+            if (n < 0 || (size_t)n >= sizeof(fullpath)) {
+                continue;
+            }
+            if (stat(fullpath, &st) != 0 || !S_ISREG(st.st_mode)) {
+                continue;
+            }
+
+            if (append_dir_entry(&files, &count, &cap, fullpath,
+                                 de->d_name, (size_t)st.st_size) != 0) {
+                break;
+            }
+        }
+        closedir(dp);
+    }
+#endif
 
     if (count == 0) {
         free(files);
