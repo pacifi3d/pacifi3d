@@ -56,6 +56,7 @@ typedef struct {
     SDL_Joystick *joystick;
     Uint32 buttons;               /* directions held on the d-pad */
     Uint32 stick;                 /* directions held on the stick */
+    Uint32 turned[P1MOTION+1];    /* what each held direction means in the maze */
 } Pad;
 
 static Pad pads[NUMPADS];
@@ -212,14 +213,37 @@ static void padKeys (Uint32 mask, bool down) {
 }
 
 
-/* Set the directions held. These are player 1's, player 2's are 8 bits up. */
+/* The maze directions being pressed. Two held directions can mean the same one,
+ * if Pac-Man turned after the first was pressed. */
+static Uint32 padTurned (const Pad *pad) {
+    Uint32 held = pad->buttons | pad->stick;
+    Uint32 result = 0;
+    Uint32 dir;
+
+    for(dir=1; dir<=P1MOTION; dir<<=1) {
+        if (held & dir) result |= pad->turned[dir];
+    }
+    return result;
+}
+
+
+/* Set the directions held. These are player 1's, player 2's are 8 bits up.
+ * Like the keyboard, a direction is turned to suit the view when it is first
+ * pressed and then keeps its meaning until it is released. */
 static void padMotion (Pad *pad, Uint32 buttons, Uint32 stick) {
     int shift = 8 * (int)(pad - pads);
-    Uint32 before = pad->buttons | pad->stick;
-    Uint32 after = buttons | stick;
+    Uint32 held = pad->buttons | pad->stick;
+    Uint32 before = padTurned(pad);
+    Uint32 after;
+    Uint32 dir;
 
+    for(dir=1; dir<=P1MOTION; dir<<=1) {
+        if ((buttons | stick) & ~held & dir) pad->turned[dir] = turnkey[direction][dir];
+    }
     pad->buttons = buttons;
     pad->stick = stick;
+    after = padTurned(pad);
+
     padKeys((before & ~after) << shift, false);
     padKeys((after & ~before) << shift, true);
 }
