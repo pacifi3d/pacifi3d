@@ -111,7 +111,7 @@ For the Linux build, check that OpenGL is using your graphics card with `glxinfo
 - [ ] Face on the scared ghost
 - [ ] The big Pac-Man on cutscenes
 - [ ] 3D fruit models
-- [ ] Make ~~controls~~ joystick rotate with Pac-Man in first-person view
+- [x] Make controls rotate with Pac-Man in first-person view
 - [x] Fix sound glitches
 - [x] Zipped ROM support
 - [x] CRC ROM checking
