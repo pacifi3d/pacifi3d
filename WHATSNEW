@@ -1,6 +1,17 @@
 Pacifi3D (C) 2005 Fosters
 =========================
 
+Unreleased: Pacifi3D 0.4.0
+- Fixed the sound glitches and uneven speed.
+- Much faster drawing on some systems.
+- Zipped ROMs, and checking of ROMs by CRC.
+- Now uses SDL3. Fullscreen uses the whole display.
+- Gamepads, which can be plugged in at any time.
+- Joystick controls rotate in First person views.
+- Explains what to do when ROMs are missing.
+- Fixed crashes on starting and quitting.
+
+
 2005-04-01: Pacifi3D 0.3
 - Sound!
 - Added support for extra romsets. Pacifi3D now supports:
