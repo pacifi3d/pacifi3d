@@ -64,6 +64,11 @@ int main(int argc, char* argv[])
     /* Video init */
     video_init();
 
+    /* Exit procedures run in reverse order, and the OpenGL driver may have
+     * just registered its own. Register again so that we shut down first,
+     * while the driver is still working. */
+    atexit(pacman_shutdown);
+
     /* set up window icon */
     iconfp=SDL_RWFromMem((void*)icon, sizeof(icon));
     icon_surface=SDL_LoadBMP_RW(iconfp,0);
@@ -104,6 +109,12 @@ void pacman_reset(void)
 //----------------------------------------------------------------------------
 void pacman_shutdown(void)
 {
+    static int done = 0;
+
+    /* registered with atexit more than once */
+    if (done) return;
+    done = 1;
+
     // Close everything and free memory
     input_shutdown();
     video_shutdown();
