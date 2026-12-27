@@ -1,0 +1,46 @@
+# Object files
+MAINOBJS = obj/pacifi3d.o obj/rom.o obj/memory.o obj/input.o obj/video.o \
+           obj/z80/z80.o obj/video3d.o obj/ghost.o obj/pacman.o \
+           obj/sound.o obj/namco.o obj/streams.o
+PACINCLUDES = -I. -Iz80 -Iobj
+
+# Make rules
+common: mkdir pacifi3d$(EXE)
+
+pacifi3d$(EXE):	$(MAINOBJS) $(LIBS) $(EXTOBJS)
+		$(LD) $(LDFLAGS) $(CFLAGS) $(MAINOBJS) $(EXTOBJS) $(LIBS) $(EXTLIBS) -o $@
+
+obj/bin2h$(EXE):	src/bin2h.c
+		$(CC) $< -o $@
+
+obj/icon.h:	src/icon.bmp obj/bin2h$(EXE)
+		obj/bin2h$(EXE) src/icon.bmp $@ icon
+
+obj/pacifi3d.o:	obj/icon.h
+
+obj/%.o:	src/%.c src/pacifi3d.h
+		$(CC) $(CDEFS) $(PACINCLUDES) $(INCLUDES) $(CFLAGS) -c $< -o$@
+
+
+# Z80 emulation
+obj/z80/z80.o:	src/z80/Z80.c src/z80/Z80.h src/z80/Codes.h src/z80/CodesED.h \
+                src/z80/CodesCB.h src/z80/CodesXX.h src/z80/Tables.h src/z80/CodesXCB.h
+		$(CC) $(INCLUDES) $(CFLAGS) -c $< -o$@
+
+
+# Rules to manage files
+mkdir:
+		$(MKDIR) obj
+		$(MKDIR) obj/z80
+		$(MKDIR) obj/win32
+
+clean:
+		rm -rf obj
+
+%.zip:
+	zip -r $@ $^
+
+%.tgz:
+	tar czvf $@ $^
+
+

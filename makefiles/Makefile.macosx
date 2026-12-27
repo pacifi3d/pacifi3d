@@ -1,0 +1,60 @@
+############################################
+#                                          #
+# Makefile for OS X                        #
+#                                          #
+############################################
+# Uses GNU make                            #
+############################################
+
+#C-Programs
+AR = ar
+CC= gcc
+RC= @rc
+LD=gcc
+RM= rm -f
+RMDIR= rm -rf
+MKDIR= @mkdir -p
+
+#Compiler Flags
+CDEFS= -DINLINE="static inline" -DMODEREINIT \
+       -DVERSION1="\"PACIFI3D $(VERSION)\""
+SDL_CFLAGS=`sdl-config --cflags`
+CFLAGS= -O3 -mtune=G4
+INCLUDES= -I. ${SDL_CFLAGS}
+
+# Library files
+SDL_PREFIX = `sdl-config --prefix`
+EXTLIBS = -L$(SDL_PREFIX)/lib -lSDLmain -framework SDL -framework Cocoa -framework OpenGL -framework Carbon
+
+all:    common package
+
+bundle_name = Pacifi3D.app
+.bundle: pacifi3d roms/rom.txt src/macosx/Info.plist src/macosx/pacifi3d.icns
+	mkdir -p $(bundle_name)/Contents/MacOS
+	mkdir -p $(bundle_name)/Contents/Resources
+	echo "APPL????" > $(bundle_name)/Contents/PkgInfo
+	sed -e 's/%VERSION%/$(VERSION)/g' src/macosx/Info.plist > $(bundle_name)/Contents/Info.plist
+	cp src/macosx/pacifi3d.icns $(bundle_name)/Contents/Resources
+	cp pacifi3d $(bundle_name)/Contents/MacOS/pacifi3d
+	strip $(bundle_name)/Contents/MacOS/pacifi3d
+	touch $@
+	
+
+disk_image = pacifi3d$(VERSION)-osx.dmg
+gz_disk_image = $(disk_image).gz
+package: $(gz_disk_image)
+
+$(gz_disk_image): .bundle $(DOCS)
+	mkdir -p Pacifi3D$(VERSION)
+	mkdir -p Pacifi3D$(VERSION)/roms
+	cp roms/rom.txt Pacifi3D$(VERSION)/roms
+	/Developer/Tools/CpMac -r $(DOCS) ./Pacifi3D$(VERSION)/
+	/Developer/Tools/CpMac -r $(bundle_name) ./Pacifi3D$(VERSION)/
+	hdiutil create -ov -format UDZO -srcfolder Pacifi3D$(VERSION) $(disk_image)
+	rm -f $(gz_disk_image)
+	gzip $(disk_image)
+	rm -rf Pacifi3D$(VERSION)
+
+#include common Makefile
+include src/Makefile.common
+

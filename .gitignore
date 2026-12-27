@@ -1,0 +1,7 @@
+pacifi3d
+*.exe
+*.dll
+*.tgz
+obj/
+roms/**
+!roms/rom.txt
