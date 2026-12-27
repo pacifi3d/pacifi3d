@@ -18,6 +18,7 @@
 #define SPRITE
 #include "video.h"
 #include "video3d.h"
+#include "mesh.h"
 
 #define RADIUS (8.0)
 
@@ -43,34 +44,32 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
 
     /* main bit of sphere */
     for (j=0; j<STACKS-1; j++) {
-	glBegin(GL_QUAD_STRIP);
+	mesh_begin(GL_QUAD_STRIP);
 	for (i=offset; i<SLICES-offset; i++) {
-            glNormal3fv(normals[i][j+1]);
-            glVertex3fv(mesh[i][j+1]);
-            glNormal3fv(normals[i][j]);
-	    glVertex3fv(mesh[i][j]);
+            mesh_normal3fv(normals[i][j+1]);
+            mesh_vertex3fv(mesh[i][j+1]);
+            mesh_normal3fv(normals[i][j]);
+	    mesh_vertex3fv(mesh[i][j]);
 
 	}
-	glNormal3fv(normals[i%SLICES][j+1]);
-	glVertex3fv(mesh[i%SLICES][j+1]);
-	glNormal3fv(normals[i%SLICES][j]);
-	glVertex3fv(mesh[i%SLICES][j]);
-
-	glEnd();
+	mesh_normal3fv(normals[i%SLICES][j+1]);
+	mesh_vertex3fv(mesh[i%SLICES][j+1]);
+	mesh_normal3fv(normals[i%SLICES][j]);
+	mesh_vertex3fv(mesh[i%SLICES][j]);
     }
 
     /* top of sphere */
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3f(0,1.0,0);
-    glVertex3f(0,RADIUS,0);
+    mesh_begin(GL_TRIANGLE_FAN);
+    mesh_normal3f(0,1.0,0);
+    mesh_vertex3f(0,RADIUS,0);
     for (i=offset; i<SLICES-offset; i++) {
-        glNormal3fv(normals[i][STACKS-1]);
-	glVertex3fv(mesh[i][STACKS-1]);
+        mesh_normal3fv(normals[i][STACKS-1]);
+	mesh_vertex3fv(mesh[i][STACKS-1]);
     }
-    glNormal3fv(normals[i%SLICES][STACKS-1]);
-    glVertex3fv(mesh[i%SLICES][STACKS-1]);
-    glEnd();
+    mesh_normal3fv(normals[i%SLICES][STACKS-1]);
+    mesh_vertex3fv(mesh[i%SLICES][STACKS-1]);
 
+    mesh_flush();
     glPopMatrix();
     glEndList();
 
@@ -85,19 +84,19 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
 
     /* inside mouth */
     if (offset > 0 && offset < SLICES) {
-        glBegin(GL_TRIANGLE_FAN);
-	glVertex3f(0,0,0);
-	glVertex3f(0,RADIUS,0);
+        mesh_begin(GL_TRIANGLE_FAN);
+	mesh_vertex3f(0,0,0);
+	mesh_vertex3f(0,RADIUS,0);
 	for(j=0;j<STACKS;j++) {
-	  glVertex3fv(mesh[offset][j]);
+	  mesh_vertex3fv(mesh[offset][j]);
 	}
-	glVertex3f(0,RADIUS,0);
+	mesh_vertex3f(0,RADIUS,0);
 	for(j=STACKS-1;j>=0;j--) {
-	  glVertex3fv(mesh[SLICES-offset][j]);
+	  mesh_vertex3fv(mesh[SLICES-offset][j]);
 	}
-	glVertex3d(0,-RADIUS,0);
-	glEnd();
+	mesh_vertex3f(0,-RADIUS,0);
     }
+    mesh_flush();
     glPopMatrix();
     glEndList();
 

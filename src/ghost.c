@@ -18,6 +18,7 @@
 #define SPRITE
 #include "video.h"
 #include "video3d.h"
+#include "mesh.h"
 
 #define RADIUS (8.0)
 
@@ -26,8 +27,6 @@
 enum {X, Y, Z};
 enum {HEAD, SKIRT, EYES, MAXLIST} lists;
 
-/* GLU objects */
-static GLUquadricObj *eye;
 static GLuint displaylists;
 
 static float head[SLICES][STACKS][3];
@@ -44,7 +43,6 @@ int construct_ghost (void) {
     double alpha, beta;
     
     displaylists = glGenLists(MAXLIST);
-    eye = gluNewQuadric();
     
     /* head */
     /* calulate points for hemisphere head */
@@ -68,31 +66,30 @@ int construct_ghost (void) {
     
     /* main bit of hemisphere */
     for (j=0; j<STACKS-1; j++) {
-        glBegin(GL_QUAD_STRIP);
+        mesh_begin(GL_QUAD_STRIP);
         for (i=0; i<SLICES-1; i++) {
-            glNormal3fv(headnormals[i][j]);
-            glVertex3fv(head[i][j]);
-            glNormal3fv(headnormals[i][j+1]);
-            glVertex3fv(head[i][j+1]);
+            mesh_normal3fv(headnormals[i][j]);
+            mesh_vertex3fv(head[i][j]);
+            mesh_normal3fv(headnormals[i][j+1]);
+            mesh_vertex3fv(head[i][j+1]);
         }
-        glNormal3fv(headnormals[0][j]);
-        glVertex3fv(head[0][j]);
-        glNormal3fv(headnormals[0][j+1]);
-        glVertex3fv(head[0][j+1]);
-        glEnd();
+        mesh_normal3fv(headnormals[0][j]);
+        mesh_vertex3fv(head[0][j]);
+        mesh_normal3fv(headnormals[0][j+1]);
+        mesh_vertex3fv(head[0][j+1]);
     }
 
     /* top of hemisphere */
-    glBegin(GL_TRIANGLE_FAN);
-    glNormal3d(0,1.0,0);
-    glVertex3f(0,RADIUS,0);
+    mesh_begin(GL_TRIANGLE_FAN);
+    mesh_normal3f(0,1.0,0);
+    mesh_vertex3f(0,RADIUS,0);
     for(i=SLICES-1; i>=0; i--) {
-        glNormal3fv(headnormals[i][STACKS-1]);
-        glVertex3fv(head[i][STACKS-1]);
+        mesh_normal3fv(headnormals[i][STACKS-1]);
+        mesh_vertex3fv(head[i][STACKS-1]);
     }
-    glNormal3fv(headnormals[SLICES-1][STACKS-1]);
-    glVertex3fv(head[SLICES-1][STACKS-1]);
-    glEnd();
+    mesh_normal3fv(headnormals[SLICES-1][STACKS-1]);
+    mesh_vertex3fv(head[SLICES-1][STACKS-1]);
+    mesh_flush();
     glEndList();
 
     /* skirt */
@@ -112,31 +109,25 @@ int construct_ghost (void) {
      * skirt array to the bottom row of the head */
 
     glNewList(LIST(SKIRT), GL_COMPILE);
-    glBegin(GL_QUAD_STRIP);
+    mesh_begin(GL_QUAD_STRIP);
     
     for (i=0;i<SLICES;i++) {
-        glNormal3fv(headnormals[i][0]);
-        glVertex3fv(skirt[i]);
-        glNormal3fv(headnormals[i][0]);
-        glVertex3fv(head[i][0]);
+        mesh_normal3fv(headnormals[i][0]);
+        mesh_vertex3fv(skirt[i]);
+        mesh_normal3fv(headnormals[i][0]);
+        mesh_vertex3fv(head[i][0]);
     }
-    glNormal3fv(headnormals[0][0]);
-    glVertex3fv(skirt[0]);
-    glNormal3fv(headnormals[0][0]);
-    glVertex3fv(head[0][0]);
-    
-    glEnd();
+    mesh_normal3fv(headnormals[0][0]);
+    mesh_vertex3fv(skirt[0]);
+    mesh_normal3fv(headnormals[0][0]);
+    mesh_vertex3fv(head[0][0]);
+    mesh_flush();
     glEndList();
     
     glNewList(LIST(EYES), GL_COMPILE);
-    glPushMatrix();
-    glTranslatef(head[SLICES/15][STACKS/5][X],head[SLICES/15][STACKS/5][Y],head[SLICES/15][STACKS/5][Z]-(RADIUS/8.0));
-    gluSphere(eye,2.0,SLICES,STACKS);
-    glPopMatrix();
-    glPushMatrix();
-    glTranslatef(head[SLICES-(SLICES/15)][STACKS/5][X],head[SLICES-(SLICES/15)][STACKS/5][Y],head[SLICES-(SLICES/15)][STACKS/5][Z]-(RADIUS/8.0));
-    gluSphere(eye,2.0,SLICES,STACKS);
-    glPopMatrix();
+    mesh_sphere(head[SLICES/15][STACKS/5][X],head[SLICES/15][STACKS/5][Y],head[SLICES/15][STACKS/5][Z]-(RADIUS/8.0),2.0,SLICES,STACKS);
+    mesh_sphere(head[SLICES-(SLICES/15)][STACKS/5][X],head[SLICES-(SLICES/15)][STACKS/5][Y],head[SLICES-(SLICES/15)][STACKS/5][Z]-(RADIUS/8.0),2.0,SLICES,STACKS);
+    mesh_flush();
     glEndList();
     
     

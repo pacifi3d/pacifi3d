@@ -784,6 +784,10 @@ void makedisplaylist (void) {
 
 
 void setup_texture(void) {
+  /* The texture is larger than video_buffer, so start with a blank image.
+   * drawpacman2D copies video_buffer into it each frame. */
+  void *blank = calloc(TEXTUREWIDTH * TEXTUREHEIGHT, 4);
+
 
   glGenTextures(1,&pactexture);
 
@@ -802,7 +806,8 @@ void setup_texture(void) {
            GL_RGBA,
            TEXTUREWIDTH,
            TEXTUREHEIGHT,
-               0, GL_RGBA, GL_UNSIGNED_BYTE, video_buffer->pixels);
+               0, GL_RGBA, GL_UNSIGNED_BYTE, blank);
+  free(blank);
 
   makedisplaylist();
 

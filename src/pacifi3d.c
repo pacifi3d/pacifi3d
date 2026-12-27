@@ -20,7 +20,10 @@
 
 //-- Private variables -------------------------------------------------------
 static Z80 z80;
-static Uint32 old_time;
+
+/* if we fall further behind than this (ms) give up on catching up */
+#define MAXLAG 50
+static Uint32 next_frame;
 
 static int interrupt_vector=INT_IRQ;
 
@@ -61,6 +64,11 @@ int main(int argc, char* argv[])
     /* Video init */
     video_init();
 
+    /* Exit procedures run in reverse order, and the OpenGL driver may have
+     * just registered its own. Register again so that we shut down first,
+     * while the driver is still working. */
+    atexit(pacman_shutdown);
+
     /* set up window icon */
     iconfp=SDL_RWFromMem((void*)icon, sizeof(icon));
     icon_surface=SDL_LoadBMP_RW(iconfp,0);
@@ -81,7 +89,7 @@ int main(int argc, char* argv[])
     sound_init();
 
     /* get time for speed throttle */
-    old_time=SDL_GetTicks();
+    next_frame=SDL_GetTicks();
 
     /* Enter Z80 loop */
     z80.IAutoReset=1;
@@ -101,6 +109,12 @@ void pacman_reset(void)
 //----------------------------------------------------------------------------
 void pacman_shutdown(void)
 {
+    static int done = 0;
+
+    /* registered with atexit more than once */
+    if (done) return;
+    done = 1;
+
     // Close everything and free memory
     input_shutdown();
     video_shutdown();
@@ -118,8 +132,42 @@ void set_interrupt_vector(int vector)
 }
 
 
+/* how far through the current frame the Z80 is, from 0.0 to 1.0 */
 float amount_frame_complete(void) {
-   return ((Z80_VBL_CYCLES)-z80.ICount)/(Z80_VBL_CYCLES);
+   int remaining = z80.ICount;
+   float amount;
+
+   /* for one instruction after EI the real count is held in IBackup */
+   if (z80.IFF & IFF_EI) remaining += z80.IBackup - 1;
+
+   amount = (Z80_VBL_CYCLES - remaining) / Z80_VBL_CYCLES;
+   if (amount < 0.0f) return 0.0f;
+   if (amount > 1.0f) return 1.0f;
+   return amount;
+}
+
+
+/* Wait until the next frame is due.
+ * Frames are scheduled from the previous deadline rather than from the time
+ * we woke up, and the fraction of a millisecond is carried over, so that
+ * rounding and late wakeups do not change the average speed. */
+static void throttle_speed(void)
+{
+    static double fraction = 0.0;
+    Uint32 step;
+    Sint32 remaining;
+
+    fraction += REFRESHTIME;
+    step = (Uint32)fraction;
+    fraction -= step;
+    next_frame += step;
+
+    remaining = (Sint32)(next_frame - SDL_GetTicks());
+    if (remaining > 0) {
+        SDL_Delay(remaining);
+    } else if (remaining < -MAXLAG) {
+        next_frame = SDL_GetTicks();
+    }
 }
 
 
@@ -128,10 +176,6 @@ float amount_frame_complete(void) {
 /* This procedure is called every Z80_VBL_CYCLES by the Z80 emulation */
 word LoopZ80(register Z80 *R)
 {
-
-
-    Sint32 remaining;
-
     /* Call display routine */
     video_draw_screen();
 
@@ -142,11 +186,7 @@ word LoopZ80(register Z80 *R)
     processEvents();
 
     /* Speed Throttle */
-    remaining = (old_time + REFRESHTIME) - SDL_GetTicks();
-    if (remaining > 0) {
-      SDL_Delay(remaining);
-    }
-    old_time = SDL_GetTicks();
+    throttle_speed();
     
     /* raise IRQ */
     return interrupt_vector;
