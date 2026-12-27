@@ -320,7 +320,7 @@ void    video_palette_init(void)
 {
     /* palette calc */
     int i;
-    char * color_prom=prom;
+    Uint8 * color_prom=prom;
 
     for (i = 0;i < 0x10;i++)
     {

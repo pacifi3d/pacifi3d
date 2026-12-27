@@ -379,7 +379,7 @@ default:
   if(R->TrapBadOps)
     printf
     (
-      "[Z80 %lX] Unrecognized instruction: %02X at PC=%04X\n",
-      (long)R->User,RdZ80(R->PC.W-1),R->PC.W-1
+      "[Z80 %p] Unrecognized instruction: %02X at PC=%04X\n",
+      R->User,RdZ80(R->PC.W-1),R->PC.W-1
     );
   break;
