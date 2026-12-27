@@ -52,6 +52,7 @@ set(PACIFI3D_SOURCES
     src/ghost.c
     src/input.c
     src/memory.c
+    src/mesh.c
     src/namco.c
     src/pacifi3d.c
     src/pacman.c

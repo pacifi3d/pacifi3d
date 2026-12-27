@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "video3d.h"
+#include "mesh.h"
 
 
 /* tile pixels array */
@@ -16,9 +17,6 @@ typedef void (*draw_gl_obj)(int num, int color);
 
 draw_gl_obj tileptr[256];
 draw_gl_obj spriteptr[64];
-
-/* GLU objects */
-static GLUquadricObj *sphere;
 
 static GLuint pill_list;
 static GLuint powerpill_list;
@@ -38,14 +36,16 @@ void blank(int tile, int color) {
 static void init_pill(void) {
     pill_list=glGenLists(1);
     glNewList(pill_list, GL_COMPILE);
-    gluSphere(sphere,1.0,SLICES,STACKS);
+    mesh_sphere(0.0,0.0,0.0,1.0,SLICES,STACKS);
+    mesh_flush();
     glEndList();
 }
 
 static void init_powerpill(void) {
     powerpill_list=glGenLists(1);
     glNewList(powerpill_list, GL_COMPILE);
-    gluSphere(sphere,4.0,SLICES,STACKS);
+    mesh_sphere(0.0,0.0,0.0,4.0,SLICES,STACKS);
+    mesh_flush();
     glEndList();
 }
 
@@ -69,43 +69,39 @@ void draw_box(int fromX, int toX, int atY, int radius) {
     z1 = -0.5;
     z2 = 0.5;
 
-    glBegin(GL_QUADS);
+    mesh_begin(GL_QUADS);
     /* top */
-    glNormal3f(0.0,0.0,1.0);
-    glVertex3f(x1,y1,z2);
-    glVertex3f(x1,y2,z2);
-    glVertex3f(x2,y2,z2);
-    glVertex3f(x2,y1,z2);
+    mesh_normal3f(0.0,0.0,1.0);
+    mesh_vertex3f(x1,y1,z2);
+    mesh_vertex3f(x1,y2,z2);
+    mesh_vertex3f(x2,y2,z2);
+    mesh_vertex3f(x2,y1,z2);
 
 
     /* bottom */
-    glNormal3f(0.0,0.0,-1.0);
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x2,y1,z1);
-    glVertex3f(x2,y2,z1);
-    glVertex3f(x1,y2,z1);
-    
-    glEnd();
+    mesh_normal3f(0.0,0.0,-1.0);
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x2,y1,z1);
+    mesh_vertex3f(x2,y2,z1);
+    mesh_vertex3f(x1,y2,z1);
     
     /* sides */
-    glBegin(GL_QUAD_STRIP);
+    mesh_begin(GL_QUAD_STRIP);
     
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x1,y1,z2);
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x1,y1,z2);
     
-    glVertex3f(x2,y1,z1);
-    glVertex3f(x2,y1,z2);
+    mesh_vertex3f(x2,y1,z1);
+    mesh_vertex3f(x2,y1,z2);
     
-    glVertex3f(x2,y2,z1);
-    glVertex3f(x2,y2,z2);
+    mesh_vertex3f(x2,y2,z1);
+    mesh_vertex3f(x2,y2,z2);
     
-    glVertex3f(x1,y2,z1);
-    glVertex3f(x1,y2,z2);
+    mesh_vertex3f(x1,y2,z1);
+    mesh_vertex3f(x1,y2,z2);
     
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x1,y1,z2);
-
-    glEnd();
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x1,y1,z2);
 
 }
 
@@ -140,6 +136,7 @@ void calc_extruded_tiles (void) {
                     draw_box(from,8,y,4);
                 }
             }
+            mesh_flush();
             glEndList();
         }
     }
@@ -154,43 +151,39 @@ void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
     z1 = -0.5;
     z2 = 0.5;
 
-    glBegin(GL_QUADS);
+    mesh_begin(GL_QUADS);
     /* top */
-    glNormal3f(0.0,0.0,1.0);
-    glVertex3f(x1,y1,z2);
-    glVertex3f(x1,y2,z2);
-    glVertex3f(x2,y2,z2);
-    glVertex3f(x2,y1,z2);
+    mesh_normal3f(0.0,0.0,1.0);
+    mesh_vertex3f(x1,y1,z2);
+    mesh_vertex3f(x1,y2,z2);
+    mesh_vertex3f(x2,y2,z2);
+    mesh_vertex3f(x2,y1,z2);
 
 
     /* bottom */
-    glNormal3f(0.0,0.0,-1.0);
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x2,y1,z1);
-    glVertex3f(x2,y2,z1);
-    glVertex3f(x1,y2,z1);
-    
-    glEnd();
+    mesh_normal3f(0.0,0.0,-1.0);
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x2,y1,z1);
+    mesh_vertex3f(x2,y2,z1);
+    mesh_vertex3f(x1,y2,z1);
     
     /* sides */
-    glBegin(GL_QUAD_STRIP);
+    mesh_begin(GL_QUAD_STRIP);
     
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x1,y1,z2);
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x1,y1,z2);
     
-    glVertex3f(x2,y1,z1);
-    glVertex3f(x2,y1,z2);
+    mesh_vertex3f(x2,y1,z1);
+    mesh_vertex3f(x2,y1,z2);
     
-    glVertex3f(x2,y2,z1);
-    glVertex3f(x2,y2,z2);
+    mesh_vertex3f(x2,y2,z1);
+    mesh_vertex3f(x2,y2,z2);
     
-    glVertex3f(x1,y2,z1);
-    glVertex3f(x1,y2,z2);
+    mesh_vertex3f(x1,y2,z1);
+    mesh_vertex3f(x1,y2,z2);
     
-    glVertex3f(x1,y1,z1);
-    glVertex3f(x1,y1,z2);
-
-    glEnd();
+    mesh_vertex3f(x1,y1,z1);
+    mesh_vertex3f(x1,y1,z2);
 
 }
 
@@ -231,6 +224,7 @@ void calc_extruded_tiles2 (void) {
                     }
                 }
             }
+            mesh_flush();
             glEndList();
         }
     }
@@ -264,6 +258,7 @@ void calc_extruded_sprites (void) {
                     draw_box(from,16,y,8);
                 }
             }
+            mesh_flush();
             glEndList();
         }
     }
@@ -303,6 +298,7 @@ void calc_extruded_sprites2 (void) {
                     }
                 }
             }
+            mesh_flush();
             glEndList();
         }
     }
@@ -377,8 +373,6 @@ void draw_3d_sprite(int sprite, int color) {
 
 void init_pacman_3d_objs(void) {
  int i ;
-
-  sphere= gluNewQuadric();
 
   for(i=0; i<256; i++) {
     tileptr[i]=draw_extruded_tile;
