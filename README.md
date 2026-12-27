@@ -63,13 +63,37 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 
 ## Building
 
-Pacifi3D currently requires the SDL 1.2 development libraries and OpenGL. Build with:
+Pacifi3D requires CMake (3.16+), a C compiler, the SDL 1.2 development libraries (e.g., `sdl12-compat-devel` / `libsdl1.2-dev`), and OpenGL/GLU.
 
 ```sh
-make <platform>
+cmake -B build
+cmake --build build
 ```
 
-Supported targets: `linux`, `mingw`, `macosx` (or `make package` to build a source tarball). See [COMPILING](COMPILING) for platform-specific notes.
+The compiled executable will be placed at `build/pacifi3d` (or `build/Pacifi3D.app` on macOS).
+
+For a debug build:
+
+```sh
+cmake -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build
+```
+
+To create a release archive:
+
+```sh
+cd build && cpack
+```
+
+To cross-compile for 64-bit Windows from Fedora Linux (MinGW-w64):
+
+```sh
+sudo dnf install mingw64-gcc mingw64-sdl12-compat mingw64-filesystem
+cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
+cmake --build build-win64
+```
+
+See [COMPILING](COMPILING) for platform-specific notes and runtime DLL details.
 
 ## To Do
 
