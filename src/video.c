@@ -2,21 +2,12 @@
 **** VIDEO.C - Video Hardware Emulation ****
 *******************************************/
 
-/*
-* DEFINES:
-* MODEONSCALE - define if you require video mode to be set
-*               on window resize.
-*               otherwise it will only be reset on switching to fullscreen.
-* MODEREINIT  - define if you need to reinitialize OpenGL on setting video mode.
-* SCALEREINIT - define if you need to reinitialize OpenGL on setting video mode.
-*/
-
 /*-- Include Files -----------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "SDL.h"
-#include "SDL_opengl.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 #include <string.h>
 #include <math.h>
@@ -60,38 +51,20 @@ Uint8 tiles[256][8][8];
 Uint8 sprites[64][16][16];
 
 
-SDL_Surface      *screen;
+SDL_Window       *window;
+static SDL_GLContext glcontext;
 SDL_Surface      *video_buffer;
 SDL_Surface      *tile_layer;
 
 SDL_Rect         screenrect={0,0,SCREENWIDTH,SCREENHEIGHT};
 
-int fullscreen = 0;
 int flipscreen = 0;
 int display_mode=THIRD_PERSON;
 int snap_no=0;
 GLuint pactexture;
 GLuint displayList;
 
-/* SDL interprets each pixel as a 32-bit number, so our masks must depend
-   on the endianness (byte order) of the machine */
-#if SDL_BYTEORDER == SDL_BIG_ENDIAN
-    Uint32 rmask = 0xff000000;
-    Uint32 gmask = 0x00ff0000;
-    Uint32 bmask = 0x0000ff00;
-    Uint32 amask = 0x00000000;
-#else
-    Uint32 rmask = 0x000000ff;
-    Uint32 gmask = 0x0000ff00;
-    Uint32 bmask = 0x00ff0000;
-    Uint32 amask = 0x00000000;
-#endif
-
-/* Flags we will pass into SDL_SetVideoMode. */
-static int flags = SDL_OPENGL | SDL_RESIZABLE;
-/* Color depth in bits of our window. */
-static int bpp=32;
-/* Dimensions of our window. */
+/* Dimensions of our window in pixels. */
 static int width = 0;
 static int height = 0;
 static float ratio=1.0;
@@ -129,58 +102,63 @@ void init_gl_objs(void) {
 
 int    video_init(void)
 {
-    /* Information about the current video settings. */
-    const SDL_VideoInfo* info = NULL;
+    SDL_Rect usable;
+    float scale;
+    int w = 800, h = 600;
 
     /* First, initialize SDL's video subsystem. */
-    if( SDL_Init( SDL_INIT_VIDEO ) < 0 ) {
+    if( !SDL_InitSubSystem( SDL_INIT_VIDEO ) ) {
         /* Failed, exit. */
         fprintf( stderr, "Video initialization failed: %s\n", SDL_GetError( ) );
         exit( 1 );
     }
 
-    /* Let's get some video information. */
-    info = SDL_GetVideoInfo( );
-
-    if( !info ) {
-        /* This should probably never happen. */
-        fprintf( stderr, "Video query failed: %s\n",  SDL_GetError( ) );
-        exit( 1 );
-    }
-
-    width = 800;
-    height = 600;
-    bpp = info->vfmt->BitsPerPixel;
-
     /* setup opengl */
     SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
     SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
     SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
-    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 16 );
+    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 24 );
     SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
 
-    /*
-     * Set the video mode
-     */
-#ifndef MODEONSCALE
-    if( (screen=SDL_SetVideoMode( width, height, bpp, flags )) == 0) {
-        /*
-         * This could happen for a variety of reasons,
-         * including DISPLAY not being set, the specified
-         * resolution not being available, etc.
-         */
-        fprintf( stderr, "Video mode set failed: %s\n",
-             SDL_GetError( ) );
+    window = SDL_CreateWindow( VERSION1, w, h,
+                               SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
+                               SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN );
+    if( window == NULL ) {
+        fprintf( stderr, "Could not create window: %s\n", SDL_GetError( ) );
         exit( 1 );
     }
-#endif
-    setup_opengl(width, height);
+
+    /* Where window sizes are in physical pixels, enlarge to suit the display */
+    scale = SDL_GetWindowDisplayScale( window ) / SDL_GetWindowPixelDensity( window );
+    if( scale > 1.0f ) {
+        if( SDL_GetDisplayUsableBounds( SDL_GetDisplayForWindow( window ), &usable ) ) {
+            scale = SDL_min( scale, 0.9f * usable.w / w );
+            scale = SDL_min( scale, 0.9f * usable.h / h );
+        }
+        if( scale > 1.0f ) {
+            SDL_SetWindowSize( window, w * scale, h * scale );
+            SDL_SetWindowPosition( window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED );
+        }
+    }
+
+    glcontext = SDL_GL_CreateContext( window );
+    if( glcontext == NULL ) {
+        fprintf( stderr, "Could not start OpenGL: %s\n", SDL_GetError( ) );
+        exit( 1 );
+    }
+
+    /* We keep our own time, as the display may not run at Pac-Man's speed */
+    SDL_GL_SetSwapInterval( 0 );
+
+    SDL_ShowWindow( window );
+    SDL_SyncWindow( window );
+    SDL_GetWindowSizeInPixels( window, &w, &h );
+    setup_opengl( w, h );
 
     /* create 2D pixel buffers for pacman emulation */
-    video_buffer = SDL_CreateRGBSurface(SDL_SWSURFACE, SCREENWIDTH, SCREENHEIGHT, 32,
-                                        rmask, gmask, bmask, amask);
-    tile_layer = SDL_CreateRGBSurface(SDL_SWSURFACE, SCREENWIDTH, SCREENHEIGHT, 32,
-                                        rmask, gmask, bmask, amask);
+    /* bytes are always in R,G,B order, as OpenGL expects */
+    video_buffer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
+    tile_layer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
 
     if(video_buffer == NULL) {
         fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
@@ -207,26 +185,16 @@ int    video_init(void)
 
 void setup_opengl( int w, int h )
 {
+    double top;
+
+    /* nothing to draw on, such as when minimised */
+    if( w <= 0 || h <= 0 ) return;
+
     ratio = (float) w / (float) h;
 
     /* store new width and height */
     width=w;
     height=h;
-
-    /* resetting videomode on win32 causes opengl state to be lost */
-    /* but its resizes scales ok without setting video mode */
-#ifdef MODEONSCALE
-    if( (screen=SDL_SetVideoMode( width, height, bpp, flags )) == 0) {
-        /*
-         * This could happen for a variety of reasons,
-         * including DISPLAY not being set, the specified
-         * resolution not being available, etc.
-         */
-        fprintf( stderr, "Video mode set failed: %s\n",
-             SDL_GetError( ) );
-        exit( 1 );
-    }
-#endif
 
     /* Our shading model--Gouraud (smooth). */
     glShadeModel( GL_SMOOTH );
@@ -246,14 +214,11 @@ void setup_opengl( int w, int h )
      */
     glMatrixMode( GL_PROJECTION );
     glLoadIdentity( );
-    gluPerspective( 60.0, ratio, 1.0, 8192.0 );
+    /* 60 degree field of view */
+    top = tan( 30.0 * M_PI / 180.0 );
+    glFrustum( -top * ratio, top * ratio, -top, top, 1.0, 8192.0 );
     glTranslatef(0.0,0.0,-2.5);
     glMatrixMode( GL_MODELVIEW );
-
-#ifdef SCALEREINIT
-    /* recalculate everything */
-    init_gl_objs();
-#endif
 
 }
 
@@ -261,8 +226,10 @@ void setup_opengl( int w, int h )
 void    video_shutdown(void)
 {
 
-    if (video_buffer != NULL) SDL_FreeSurface( video_buffer );
-    if (tile_layer != NULL) SDL_FreeSurface( tile_layer );
+    SDL_DestroySurface( video_buffer );
+    SDL_DestroySurface( tile_layer );
+    if (glcontext != NULL) SDL_GL_DestroyContext( glcontext );
+    if (window != NULL) SDL_DestroyWindow( window );
 
 }
 
@@ -271,28 +238,12 @@ void    video_shutdown(void)
 
 void video_fullscreen_toggle(void)
 {
-    flags^=SDL_FULLSCREEN;
-    /* but you do need to set the video mode to get fullscreen */
+    /* the window's new size arrives as an event */
+    bool fullscreen = (SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN) != 0;
 
-#ifndef MODEONSCALE
-    if( (screen=SDL_SetVideoMode( 800, 600, bpp, flags )) == 0) {
-        /*
-         * This could happen for a variety of reasons,
-         * including DISPLAY not being set, the specified
-         * resolution not being available, etc.
-         */
-        fprintf( stderr, "Video mode set failed: %s\n",
-             SDL_GetError( ) );
-        exit( 1 );
+    if( !SDL_SetWindowFullscreen( window, !fullscreen ) ) {
+        fprintf( stderr, "Could not change fullscreen: %s\n", SDL_GetError( ) );
     }
-#endif
-    setup_opengl(800,600);
-    /* resetting videomode on win32 causes opengl state to be lost */
-#ifdef MODEREINIT
-    /* so we have to recalculate everything */
-    init_gl_objs();
-#endif
-
 }
 
 
@@ -312,7 +263,7 @@ void palette_set_color(int i, int red, int green, int blue) {
     colors[i][1]=((float)green)/255.0;
     colors[i][2]=((float)blue)/255.0;
     
-    paldata[i]=SDL_MapRGB(video_buffer->format,red,green,blue);
+    paldata[i]=SDL_MapSurfaceRGB(video_buffer,red,green,blue);
 }
 
 
@@ -834,9 +785,9 @@ void drawpacman2D (void) {
 float rotx=-50.0f;
 float rotz=-25.0f;
 
-void video_mouse_rot(Sint16 xrel, Sint16 yrel) {
-    rotx=rotx+(float)yrel/4.0f;
-    rotz=rotz+(float)xrel/4.0f;
+void video_mouse_rot(float xrel, float yrel) {
+    rotx=rotx+yrel/4.0f;
+    rotz=rotz+xrel/4.0f;
     
 	if(rotx<-75.0f) rotx=-75.0f;
 	if(rotx>0.0f) rotx=0.0f;
@@ -1037,7 +988,7 @@ void video_draw_screen (void) {
   drawpacman2D();
 
   /* render frame */
-  SDL_GL_SwapBuffers();
+  SDL_GL_SwapWindow(window);
 }
 
 
@@ -1079,14 +1030,12 @@ void video_save_snapshot(void)
         sprintf(filename,"snap%04d.bmp", snap_no);
     }
 
-    temp = SDL_CreateRGBSurface(SDL_SWSURFACE, 
-                                width, height, 32,
-				rmask,gmask,bmask,amask);
+    temp = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBX32);
     if (temp == NULL) return;
 
     pixels = malloc(4 * width * height);
     if (pixels == NULL) {
-            SDL_FreeSurface(temp);
+            SDL_DestroySurface(temp);
             return;
     }
 
@@ -1099,8 +1048,10 @@ void video_save_snapshot(void)
                    width*4);
     free(pixels);
 
-    SDL_SaveBMP(temp, filename);
-    SDL_FreeSurface(temp);
+    if (!SDL_SaveBMP(temp, filename)) {
+            fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
+    }
+    SDL_DestroySurface(temp);
 
 }
 

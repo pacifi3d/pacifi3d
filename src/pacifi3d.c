@@ -7,7 +7,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include <ctype.h>
 #include <string.h>
 
@@ -21,9 +22,11 @@
 //-- Private variables -------------------------------------------------------
 static Z80 z80;
 
-/* if we fall further behind than this (ms) give up on catching up */
-#define MAXLAG 50
-static Uint32 next_frame;
+/* length of a frame in nanoseconds */
+#define FRAMETIME ((Uint64)(REFRESHTIME * SDL_NS_PER_MS))
+/* if we fall further behind than this give up on catching up */
+#define MAXLAG SDL_MS_TO_NS(50)
+static Uint64 next_frame;
 
 static int interrupt_vector=INT_IRQ;
 
@@ -35,11 +38,10 @@ void pacman_shutdown(void);
 //----------------------------------------------------------------------------
 int main(int argc, char* argv[])
 {
-    SDL_RWops *iconfp;
     SDL_Surface *icon_surface;
 
     /* Initialise SDL */
-    if((SDL_Init(SDL_INIT_JOYSTICK)==-1)) {
+    if(!SDL_Init(SDL_INIT_GAMEPAD)) {
         printf("Could not initialize SDL: %s.\n", SDL_GetError());
         exit(-1);
     }
@@ -70,14 +72,12 @@ int main(int argc, char* argv[])
     atexit(pacman_shutdown);
 
     /* set up window icon */
-    iconfp=SDL_RWFromMem((void*)icon, sizeof(icon));
-    icon_surface=SDL_LoadBMP_RW(iconfp,0);
-    SDL_SetColorKey(icon_surface, SDL_SRCCOLORKEY, SDL_MapRGB(icon_surface->format,0,0,0));
-
-    SDL_WM_SetIcon(icon_surface,NULL);
-
-    /* set window title */
-    SDL_WM_SetCaption(VERSION1,VERSION1);
+    icon_surface=SDL_LoadBMP_IO(SDL_IOFromConstMem(icon, sizeof(icon)), true);
+    if (icon_surface != NULL) {
+        SDL_SetSurfaceColorKey(icon_surface, true, SDL_MapSurfaceRGB(icon_surface,0,0,0));
+        SDL_SetWindowIcon(window, icon_surface);
+        SDL_DestroySurface(icon_surface);
+    }
 
     /* Initialise input */
     input_init();
@@ -89,7 +89,7 @@ int main(int argc, char* argv[])
     sound_init();
 
     /* get time for speed throttle */
-    next_frame=SDL_GetTicks();
+    next_frame=SDL_GetTicksNS();
 
     /* Enter Z80 loop */
     z80.IAutoReset=1;
@@ -149,24 +149,17 @@ float amount_frame_complete(void) {
 
 /* Wait until the next frame is due.
  * Frames are scheduled from the previous deadline rather than from the time
- * we woke up, and the fraction of a millisecond is carried over, so that
- * rounding and late wakeups do not change the average speed. */
+ * we woke up, so that late wakeups do not change the average speed. */
 static void throttle_speed(void)
 {
-    static double fraction = 0.0;
-    Uint32 step;
-    Sint32 remaining;
+    Uint64 now = SDL_GetTicksNS();
 
-    fraction += REFRESHTIME;
-    step = (Uint32)fraction;
-    fraction -= step;
-    next_frame += step;
+    next_frame += FRAMETIME;
 
-    remaining = (Sint32)(next_frame - SDL_GetTicks());
-    if (remaining > 0) {
-        SDL_Delay(remaining);
-    } else if (remaining < -MAXLAG) {
-        next_frame = SDL_GetTicks();
+    if (now < next_frame) {
+        SDL_DelayNS(next_frame - now);
+    } else if (now - next_frame > MAXLAG) {
+        next_frame = now;
     }
 }
 

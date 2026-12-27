@@ -6,10 +6,11 @@
 #ifndef	VIDEO_H
 #define VIDEO_H
 
-#include "SDL.h"
-#include "SDL_opengl.h"
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengl.h>
 
 /*-- Global Variables ------------------------------------------------------*/
+extern SDL_Window *window;
 
 /*-- video.c functions ----------------------------------------------------*/
 int  video_init(void);
@@ -21,7 +22,7 @@ void video_setup(void);
 void setup_opengl( int width, int height );
 void video_fullscreen_toggle(void);
 void video_mode_toggle(void);
-void video_mouse_rot(Sint16 xrel, Sint16 yrel);
+void video_mouse_rot(float xrel, float yrel);
 void video_inc_tile(void);
 void video_dec_tile(void);
 void incframeskip(void);
