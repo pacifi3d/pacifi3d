@@ -4,8 +4,8 @@ Building Pacifi3D
 Requirements:
 - CMake 3.16 or newer
 - A C compiler (GCC, Clang, or MinGW-w64)
-- SDL 1.2 development libraries (or sdl12-compat)
-- OpenGL and GLU development libraries
+- SDL3 development libraries
+- OpenGL development libraries
 
 Configure and build (Release by default):
 
@@ -28,11 +28,11 @@ Packaging (TGZ on Unix, ZIP on Windows):
 
 Platform Notes
 --------------
-- Linux (Fedora/RHEL): install cmake, gcc, pkgconf-pkg-config, sdl12-compat-devel,
-  mesa-libGL-devel, and mesa-libGLU-devel.
-- Linux (Debian/Ubuntu): install cmake, build-essential, pkg-config, libsdl1.2-dev,
-  libgl1-mesa-dev, and libglu1-mesa-dev.
-- macOS: install SDL 1.2 (or sdl12-compat) and configure with CMake; builds a
+- Linux (Fedora/RHEL): install cmake, gcc, SDL3-devel, and
+  mesa-libGL-devel.
+- Linux (Debian/Ubuntu): install cmake, build-essential, libsdl3-dev, and
+  libgl1-mesa-dev. SDL3 needs Debian 13 / Ubuntu 25.04 or newer.
+- macOS: install SDL3 and configure with CMake; builds a
   Pacifi3D.app bundle with src/macosx/pacifi3d.icns and Info.plist.
 - Windows (native MinGW): CMake automatically embeds src/win32/pacman.rc and
   builds a GUI executable.
@@ -41,10 +41,10 @@ Cross-Compiling for Windows from Fedora (MinGW-w64)
 ---------------------------------------------------
 Install the required Fedora packages:
 
-  sudo dnf install mingw64-gcc mingw64-sdl12-compat mingw64-filesystem
+  sudo dnf install mingw64-gcc mingw64-SDL3 mingw64-filesystem
 
 (mingw64-gcc pulls in mingw64-binutils, mingw64-headers, and mingw64-crt,
-which provide the opengl32 and glu32 headers and import libraries.)
+which provide the opengl32 headers and import library.)
 
 Configure and build using the bundled toolchain file:
 
@@ -54,6 +54,5 @@ Configure and build using the bundled toolchain file:
 The Windows executable will be created at build-win64/pacifi3d.exe.
 
 Runtime DLLs on Windows:
-CMake automatically copies the required SDL DLLs (SDL.dll, SDL2.dll, SDL3.dll
-when present in the MinGW sysroot) into build-win64/ alongside pacifi3d.exe
-and includes them in CPack ZIP packages.
+CMake automatically copies SDL3.dll into build-win64/ alongside pacifi3d.exe
+and includes it in CPack ZIP packages.

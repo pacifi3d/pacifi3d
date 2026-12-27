@@ -6,7 +6,7 @@
 #ifndef	MEMORY_H
 #define MEMORY_H
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 void memory_init(void);
 

@@ -7,7 +7,8 @@
 #ifndef PACIFI3D_H
 #define PACIFI3D_H
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 

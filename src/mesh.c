@@ -4,7 +4,7 @@
  * Builds display lists out of as few draw calls as possible.
  */
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #include "mesh.h"
 #include <math.h>
 

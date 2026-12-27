@@ -8,13 +8,12 @@
 #define SAMPLES 1024
 #define TARGET_FILL (SAMPLES*5/2)  /* samples to keep queued, about 53ms */
 #define MAXFRAMETIME 50            /* ms */
-static SDL_AudioSpec desired;
+static SDL_AudioStream *snd_stream = NULL;   /* NULL if there is no sound */
 static Sint16 play_buffer[BUFFERSIZE];
 
 static int snd_enabled=1;
-static int snd_open=0;
 
-/* shared with the audio thread, use SDL_LockAudio */
+/* shared with the audio thread, use SDL_LockAudioStream */
 static int snd_read = 0;
 static int snd_fill = 0;           /* samples queued */
 static int snd_primed = 0;
@@ -41,16 +40,16 @@ static struct MachineSound pacman_machine_sound =
 int snd_err=1;
 
 /* Callback for sound (runs on the audio thread) */
-static void _snd_callback(void* unused, Uint8 *stream, int len)
+static void SDLCALL _snd_callback(void* unused, SDL_AudioStream *stream, int needed, int total)
 {
-  Sint16 *out = (Sint16*)stream;
-  int count = len / sizeof(Sint16);
-  int i;
+  Sint16 out[256];
+  int count = (needed + sizeof(Sint16) - 1) / sizeof(Sint16);
+  int i = 0;
 
   /* after running dry, stay quiet until there is a safe amount again */
   if (!snd_primed && snd_fill >= TARGET_FILL) snd_primed = 1;
 
-  for (i=0; i<count; i++) {
+  while (count-- > 0) {
     if (snd_primed && snd_fill > 0) {
       last_sample = play_buffer[snd_read];
       snd_read = (snd_read + 1) % BUFFERSIZE;
@@ -60,7 +59,11 @@ static void _snd_callback(void* unused, Uint8 *stream, int len)
       snd_primed = 0;
       last_sample = last_sample * 63 / 64;
     }
-    out[i] = last_sample;
+    out[i++] = last_sample;
+    if (i == SDL_arraysize(out) || count == 0) {
+      SDL_PutAudioStreamData(stream, out, i * sizeof(Sint16));
+      i = 0;
+    }
   }
 }
 
@@ -69,15 +72,15 @@ static void _snd_callback(void* unused, Uint8 *stream, int len)
 void sound_write(const Sint16 *data, int count) {
   int i;
 
-  if (!snd_open) return;
+  if (snd_stream == NULL) return;
 
-  SDL_LockAudio();
+  SDL_LockAudioStream(snd_stream);
   for (i=0; i<count && snd_fill<BUFFERSIZE; i++) {
     /* when muted keep the buffer moving, but with silence */
     play_buffer[(snd_read + snd_fill) % BUFFERSIZE] = snd_enabled ? data[i] : 0;
     snd_fill++;
   }
-  SDL_UnlockAudio();
+  SDL_UnlockAudioStream(snd_stream);
 }
 
 
@@ -88,22 +91,23 @@ void sound_write(const Sint16 *data, int count) {
  * not alter the pitch as samples are always generated at FREQUENCY. */
 int sound_frame_length(void) {
   static float frame_time = REFRESHTIME;   /* smoothed, in ms */
-  static Uint32 last_time = 0;
-  Uint32 now = SDL_GetTicks();
-  int elapsed, fill, count;
+  static Uint64 last_time = 0;
+  Uint64 now = SDL_GetTicksNS();
+  float elapsed;
+  int fill, count;
 
   if (last_time != 0) {
-    elapsed = now - last_time;
+    elapsed = (float)(now - last_time) / SDL_NS_PER_MS;
     if (elapsed > MAXFRAMETIME) elapsed = MAXFRAMETIME;
     frame_time += (elapsed - frame_time) / 16.0f;
   }
   last_time = now;
 
-  if (!snd_open) return FREQUENCY / FPS;
+  if (snd_stream == NULL) return FREQUENCY / FPS;
 
-  SDL_LockAudio();
+  SDL_LockAudioStream(snd_stream);
   fill = snd_fill;
-  SDL_UnlockAudio();
+  SDL_UnlockAudioStream(snd_stream);
 
   count = (int)(frame_time * FREQUENCY / 1000.0f) + (TARGET_FILL - fill) / 16;
   return count < 1 ? 1 : count;
@@ -111,19 +115,19 @@ int sound_frame_length(void) {
 
 
 void sound_init(void) {
+  const SDL_AudioSpec desired = { SDL_AUDIO_S16, 1, FREQUENCY };
+  char samples[16];
 
-  /* set desired sound mode */
-  desired.freq = FREQUENCY;
-  desired.samples = SAMPLES;
-  desired.format = AUDIO_S16SYS;
-  desired.channels = 1;
-  desired.callback = _snd_callback;
-  desired.userdata = NULL;
+  /* ask for small regular requests, so that TARGET_FILL is enough */
+  SDL_snprintf(samples, sizeof(samples), "%d", SAMPLES);
+  SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES, samples);
 
-  if (SDL_InitSubSystem(SDL_INIT_AUDIO) || SDL_OpenAudio(&desired, NULL)) {
+  if (SDL_InitSubSystem(SDL_INIT_AUDIO)) {
+    snd_stream = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,
+                                           &desired, _snd_callback, NULL);
+  }
+  if (snd_stream == NULL) {
     fprintf(stderr,"Couldn't Start Sound: %s\n", SDL_GetError());
-  } else {
-    snd_open = 1;
   }
 
   /* start sound hardware */
@@ -131,7 +135,7 @@ void sound_init(void) {
   namco_sh_start(&pacman_machine_sound);
   
   /* start soundcard */
-  if (snd_open) SDL_PauseAudio(0);
+  if (snd_stream != NULL) SDL_ResumeAudioStreamDevice(snd_stream);
 }
 
 
@@ -141,10 +145,9 @@ void sound_toggle(void) {
 
 
 void sound_stop(void) {
-  if (snd_open) {
-    SDL_CloseAudio();
-    snd_open = 0;
-  }
+  /* also closes the device */
+  SDL_DestroyAudioStream(snd_stream);
+  snd_stream = NULL;
   namco_sh_stop();
   streams_sh_stop();
 }

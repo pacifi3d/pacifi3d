@@ -5,20 +5,15 @@
 /*-- Include Files ---------------------------------------------------------*/
 #include <stdio.h>
 #include <stdlib.h>
-#include "SDL.h"
+#include <SDL3/SDL.h>
 #include "pacifi3d.h"
 
 
 /* Joystick definitions */
-#define NUMJOYSTICKS    2
-/* axes */
-#define NUMAXES         2
-#define AXISMIN         0
-#define AXISMAX         65536
-#define AXISCENTRE      AXISMAX / 2
-#define AXISTHRESHOLD   AXISCENTRE / 10   /* 10% joystick threshold */
-/* buttons */
-#define NUMJOYBUTTONS   10
+#define NUMPADS         2
+#define AXISTHRESHOLD   8000      /* of 32767, how far to push a stick */
+#define JOYSTART        8         /* buttons on joysticks which are */
+#define JOYCOIN         9         /* not recognised as gamepads */
 
 
 /*--------------------------------------------------------------------------*/
@@ -50,15 +45,23 @@
 
 /*--------------------------------------------------------------------------*/
 static Uint32 keys   =(Uint32)-1;
-static Uint32 keyup  [SDLK_LAST];
-static Uint32 keydown[SDLK_LAST];
+static Uint32 keyup  [SDL_SCANCODE_COUNT];
+static Uint32 keydown[SDL_SCANCODE_COUNT];
 
-static SDL_Joystick *joystick[NUMJOYSTICKS];
-static Uint32 joydown[NUMJOYSTICKS][NUMJOYBUTTONS];
-static Uint32 joyup  [NUMJOYSTICKS][NUMJOYBUTTONS];
+/* One pad per player. Gamepads have a known layout, anything else is used as a
+ * plain joystick. */
+typedef struct {
+    SDL_JoystickID id;            /* 0 if not connected */
+    SDL_Gamepad *gamepad;
+    SDL_Joystick *joystick;
+    Uint32 buttons;               /* directions held on the d-pad */
+    Uint32 stick;                 /* directions held on the stick */
+} Pad;
 
-static Uint32 joymask[NUMJOYSTICKS][NUMAXES][AXISMAX];
-static Uint32 joyset [NUMJOYSTICKS][NUMAXES][AXISMAX];
+static Pad pads[NUMPADS];
+
+static const Uint32 padstart[NUMPADS] = {P1START, P2START};
+static const Uint32 padcoin [NUMPADS] = {COIN1, COIN2};
 
 
 static Uint32 turnkey[4][9];
@@ -72,93 +75,37 @@ void input_init(void) {
     int i;
     
     /* Player 1 */
-    keyup[SDLK_UP]    =P1UP;    
-    keyup[SDLK_DOWN]  =P1DOWN;
-    keyup[SDLK_LEFT]  =P1LEFT;
-    keyup[SDLK_RIGHT] =P1RIGHT;
-    keyup[SDLK_1]     =P1START;        joyup[0][8]=P1START;
-    keyup[SDLK_5]     =COIN1;          joyup[0][9]=COIN1;
-    keyup[SDLK_9]     =SERVICE;
+    keyup[SDL_SCANCODE_UP]    =P1UP;
+    keyup[SDL_SCANCODE_DOWN]  =P1DOWN;
+    keyup[SDL_SCANCODE_LEFT]  =P1LEFT;
+    keyup[SDL_SCANCODE_RIGHT] =P1RIGHT;
+    keyup[SDL_SCANCODE_1]     =P1START;
+    keyup[SDL_SCANCODE_5]     =COIN1;
+    keyup[SDL_SCANCODE_9]     =SERVICE;
 
     /* Player 2 */
-    keyup[SDLK_r]     =P2UP;
-    keyup[SDLK_f]     =P2DOWN;
-    keyup[SDLK_d]     =P2LEFT;
-    keyup[SDLK_g]     =P2RIGHT;
-    keyup[SDLK_2]     =P2START;        joyup[1][8]=P2START;
-    keyup[SDLK_6]     =COIN2;          joyup[1][9]=COIN2;
+    keyup[SDL_SCANCODE_R]     =P2UP;
+    keyup[SDL_SCANCODE_F]     =P2DOWN;
+    keyup[SDL_SCANCODE_D]     =P2LEFT;
+    keyup[SDL_SCANCODE_G]     =P2RIGHT;
+    keyup[SDL_SCANCODE_2]     =P2START;
+    keyup[SDL_SCANCODE_6]     =COIN2;
     
     /* Special */
-    keyup[SDLK_F1]    =SPECIAL;        keyup[SDLK_F7]    =SPECIAL;
-    keyup[SDLK_F2]    =SPECIAL;        keyup[SDLK_F8]    =SPECIAL;
-    keyup[SDLK_F3]    =SPECIAL;        keyup[SDLK_F9]    =SPECIAL;
-    keyup[SDLK_F4]    =SPECIAL;        keyup[SDLK_F10]   =SPECIAL;
-    keyup[SDLK_F5]    =SPECIAL;        keyup[SDLK_F11]   =SPECIAL;
-    keyup[SDLK_F6]    =SPECIAL;        keyup[SDLK_F12]   =SPECIAL;
+    keyup[SDL_SCANCODE_F1]    =SPECIAL;        keyup[SDL_SCANCODE_F7]    =SPECIAL;
+    keyup[SDL_SCANCODE_F2]    =SPECIAL;        keyup[SDL_SCANCODE_F8]    =SPECIAL;
+    keyup[SDL_SCANCODE_F3]    =SPECIAL;        keyup[SDL_SCANCODE_F9]    =SPECIAL;
+    keyup[SDL_SCANCODE_F4]    =SPECIAL;        keyup[SDL_SCANCODE_F10]   =SPECIAL;
+    keyup[SDL_SCANCODE_F5]    =SPECIAL;        keyup[SDL_SCANCODE_F11]   =SPECIAL;
+    keyup[SDL_SCANCODE_F6]    =SPECIAL;        keyup[SDL_SCANCODE_F12]   =SPECIAL;
 
-    keyup[SDLK_ESCAPE]=SPECIAL;
+    keyup[SDL_SCANCODE_ESCAPE]=SPECIAL;
         
     /* set key down mask */
-    for(i=0;i<SDLK_LAST;i++) {
+    for(i=0;i<SDL_SCANCODE_COUNT;i++) {
         keydown[i]=~keyup[i];
     }
     
-    /* set joy button down mask */
-    for(i=0; i<NUMJOYBUTTONS; i++) {
-        joydown[0][i]=~joyup[0][i];
-        joydown[1][i]=~joyup[0][i];
-    }
-    
-    /* configure joystick axes */
-    /* left and up */        
-    for(i=AXISMIN; i<AXISCENTRE-AXISTHRESHOLD; i++) {
-        joymask[0][0][i]=~P1LEFT;
-        joymask[1][0][i]=~P2LEFT;
-        joymask[0][1][i]=~P1UP;
-        joymask[1][1][i]=~P2UP;
-        joyset[0][0][i]=P1RIGHT;
-        joyset[1][0][i]=P2RIGHT;
-        joyset[0][1][i]=P1DOWN;
-        joyset[1][1][i]=P2DOWN;        
-    }
-    
-    /* centre */
-    for(i=AXISCENTRE-AXISTHRESHOLD; i<AXISCENTRE+AXISTHRESHOLD; i++) {
-        joymask[0][0][i]=~0;
-        joymask[1][0][i]=~0;
-        joymask[0][1][i]=~0;
-        joymask[1][1][i]=~0;
-        joyset[0][0][i]=P1RIGHT|P1LEFT;
-        joyset[1][0][i]=P2RIGHT|P2LEFT;
-        joyset[0][1][i]=P1DOWN|P1UP;
-        joyset[1][1][i]=P2DOWN|P2UP;        
-    }
-    
-    /* right and down */
-    for(i=AXISCENTRE+AXISTHRESHOLD; i<AXISMAX; i++) {
-        joymask[0][0][i]=~P1RIGHT;
-        joymask[1][0][i]=~P2RIGHT;
-        joymask[0][1][i]=~P1DOWN;
-        joymask[1][1][i]=~P2DOWN;
-        joyset[0][0][i]=P1LEFT;
-        joyset[1][0][i]=P2LEFT;
-        joyset[0][1][i]=P1UP;
-        joyset[1][1][i]=P2UP;            
-    }
-        
-    
-    /* open joysticks */
-    for(i=0; i<SDL_NumJoysticks() && i<NUMJOYSTICKS; i++) {
-        joystick[i]=SDL_JoystickOpen(i);
-        if(joystick[i]!=NULL) {
-            printf("\nOpened Joystick %d\n",i);
-            printf("Name: %s\n", SDL_JoystickName(i));
-            printf("Number of Axes: %d\n", SDL_JoystickNumAxes(joystick[i]));
-            printf("Number of Buttons: %d\n", SDL_JoystickNumButtons(joystick[i]));
-        }
-    }
-
-
     /* turn keys */
     turnkey[NORTH][0]=turnkey[EAST][0]=turnkey[SOUTH][0]=turnkey[WEST][0]=0;
     /* North */
@@ -189,15 +136,13 @@ void input_init(void) {
 }
 
 
+static void padClose (Pad *pad);
+
 void input_shutdown(void) {
     int i;
-    
-    /* Close joysticks */
-    for(i=0; i<NUMJOYSTICKS; i++) {
-        if(joystick[i]!=NULL) {
-            SDL_JoystickClose(joystick[i]);    
-            joystick[i]=NULL;
-        }
+
+    for(i=0; i<NUMPADS; i++) {
+        padClose(&pads[i]);
     }
 }
 
@@ -207,23 +152,23 @@ void input_direction(int bearing) {
 }
 
 
-INLINE void specialKey (SDLKey key) {
+INLINE void specialKey (SDL_Scancode key) {
     switch(key) {
-        case SDLK_F1: video_mode_toggle(); break;
-        case SDLK_F11: video_fullscreen_toggle(); break;
-        case SDLK_F2: pacman_reset(); break;
-        case SDLK_F3: sound_toggle(); break;
-        case SDLK_F5: video_inc_tile(); break;
-        case SDLK_F6: video_dec_tile(); break;
-        case SDLK_F12: video_save_snapshot(); break;
-        case SDLK_ESCAPE: exit(0); break;
+        case SDL_SCANCODE_F1: video_mode_toggle(); break;
+        case SDL_SCANCODE_F11: video_fullscreen_toggle(); break;
+        case SDL_SCANCODE_F2: pacman_reset(); break;
+        case SDL_SCANCODE_F3: sound_toggle(); break;
+        case SDL_SCANCODE_F5: video_inc_tile(); break;
+        case SDL_SCANCODE_F6: video_dec_tile(); break;
+        case SDL_SCANCODE_F12: video_save_snapshot(); break;
+        case SDL_SCANCODE_ESCAPE: exit(0); break;
         default:
             break;
     }
 }
 
 
-INLINE void keyDown (SDLKey key) {
+INLINE void keyDown (SDL_Scancode key) {
     Uint32 val=~keydown[key];
     /* process special keys */
     if(val & SPECIAL) {
@@ -245,78 +190,197 @@ INLINE void keyDown (SDLKey key) {
 }
 
 
-INLINE void keyUp (SDLKey key) {
+INLINE void keyUp (SDL_Scancode key) {
     keys |= keyup[key];
 }
 
 
-INLINE void joyDown (int which, int button) {
-    if (which<NUMJOYSTICKS && button<NUMJOYBUTTONS) {
-        keys &= joydown[which][button];
+static Pad *padFind (SDL_JoystickID id) {
+    int i;
+
+    for(i=0; i<NUMPADS; i++) {
+        if (id != 0 && pads[i].id == id) return &pads[i];
+    }
+    return NULL;
+}
+
+
+/* press or release keys belonging to the pad's player */
+static void padKeys (Uint32 mask, bool down) {
+    if (down) keys &= ~mask;
+    else      keys |= mask;
+}
+
+
+/* Set the directions held. These are player 1's, player 2's are 8 bits up. */
+static void padMotion (Pad *pad, Uint32 buttons, Uint32 stick) {
+    int shift = 8 * (int)(pad - pads);
+    Uint32 before = pad->buttons | pad->stick;
+    Uint32 after = buttons | stick;
+
+    pad->buttons = buttons;
+    pad->stick = stick;
+    padKeys((before & ~after) << shift, false);
+    padKeys((after & ~before) << shift, true);
+}
+
+
+static void padAxis (Pad *pad, bool vertical, int value) {
+    Uint32 low  = vertical ? P1UP   : P1LEFT;
+    Uint32 high = vertical ? P1DOWN : P1RIGHT;
+    Uint32 stick = pad->stick & ~(low | high);
+
+    if (value < -AXISTHRESHOLD) stick |= low;
+    if (value >  AXISTHRESHOLD) stick |= high;
+    padMotion(pad, pad->buttons, stick);
+}
+
+
+static void padButton (Pad *pad, int button, bool down) {
+    Uint32 dir = 0;
+
+    switch(button) {
+        case SDL_GAMEPAD_BUTTON_DPAD_UP:    dir = P1UP;    break;
+        case SDL_GAMEPAD_BUTTON_DPAD_DOWN:  dir = P1DOWN;  break;
+        case SDL_GAMEPAD_BUTTON_DPAD_LEFT:  dir = P1LEFT;  break;
+        case SDL_GAMEPAD_BUTTON_DPAD_RIGHT: dir = P1RIGHT; break;
+        case SDL_GAMEPAD_BUTTON_START: padKeys(padstart[pad - pads], down); break;
+        case SDL_GAMEPAD_BUTTON_BACK:  padKeys(padcoin [pad - pads], down); break;
+        default:
+            break;
+    }
+    if (dir) {
+        padMotion(pad, down ? pad->buttons | dir : pad->buttons & ~dir, pad->stick);
     }
 }
 
 
-INLINE void joyUp (int which, int button) {
-    if (which<NUMJOYSTICKS && button<NUMJOYBUTTONS) {
-        keys |= joyup[which][button];
+static void joyButton (Pad *pad, int button, bool down) {
+    if (button == JOYSTART) padKeys(padstart[pad - pads], down);
+    if (button == JOYCOIN)  padKeys(padcoin [pad - pads], down);
+}
+
+
+static void joyHat (Pad *pad, Uint8 value) {
+    Uint32 buttons = 0;
+
+    if (value & SDL_HAT_UP)    buttons |= P1UP;
+    if (value & SDL_HAT_DOWN)  buttons |= P1DOWN;
+    if (value & SDL_HAT_LEFT)  buttons |= P1LEFT;
+    if (value & SDL_HAT_RIGHT) buttons |= P1RIGHT;
+    padMotion(pad, buttons, pad->stick);
+}
+
+
+/* called for each pad present at startup, and whenever one is plugged in */
+static void padOpen (SDL_JoystickID id) {
+    Pad *pad = NULL;
+    int i;
+
+    if (padFind(id) != NULL) return;
+
+    for(i=NUMPADS-1; i>=0; i--) {
+        if (pads[i].id == 0) pad = &pads[i];
+    }
+    if (pad == NULL) return;
+
+    if (SDL_IsGamepad(id)) pad->gamepad = SDL_OpenGamepad(id);
+    else                   pad->joystick = SDL_OpenJoystick(id);
+
+    if (pad->gamepad != NULL || pad->joystick != NULL) {
+        pad->id = id;
+        printf("Player %d: %s\n", (int)(pad - pads) + 1, pad->gamepad
+               ? SDL_GetGamepadName(pad->gamepad) : SDL_GetJoystickName(pad->joystick));
     }
 }
 
 
-INLINE void joyMotion (int which, int axis, int value) {
-    value+=AXISCENTRE;
-    if (which<NUMJOYSTICKS && axis <NUMAXES && value<AXISMAX) {
-        keys &= joymask[which][axis][value];
-        keys |= joyset[which][axis][value];
-    }
+static void padClose (Pad *pad) {
+    if (pad->id == 0) return;
+
+    /* let go of everything */
+    padMotion(pad, 0, 0);
+    padKeys(padstart[pad - pads] | padcoin[pad - pads], false);
+
+    if (pad->gamepad != NULL) SDL_CloseGamepad(pad->gamepad);
+    if (pad->joystick != NULL) SDL_CloseJoystick(pad->joystick);
+    pad->gamepad = NULL;
+    pad->joystick = NULL;
+    pad->id = 0;
 }
 
 
-static int mousegrabbed=0;
-static Uint16 mousex, mousey;
-INLINE void mouseDown (Uint8 button, Uint16 x, Uint16 y) {
-    mousegrabbed=1;
-    mousex=x;
-    mousey=y;
-    SDL_ShowCursor(SDL_DISABLE);
-    SDL_WM_GrabInput(SDL_GRAB_ON);
+static bool dragging = false;
+
+/* While dragging the pointer is hidden and held in place, and SDL puts it back
+ * where it was afterwards. If that isn't possible dragging still works. */
+static void mouseGrab (bool grab) {
+    dragging = grab;
+    SDL_SetWindowRelativeMouseMode(window, grab);
 }
 
-INLINE void mouseUp (Uint8 button) {
-    mousegrabbed=0;
-    SDL_ShowCursor(SDL_ENABLE);
-    SDL_WM_GrabInput(SDL_GRAB_OFF);
-    SDL_WarpMouse(mousex,mousey);
-}
-
-INLINE void mouseMotion (Sint16 xrel, Sint16 yrel) {
-    if (mousegrabbed == 1) {
+static void mouseMotion (float xrel, float yrel) {
+    if (dragging) {
         video_mouse_rot(xrel,yrel);
     }
 }
 
 void processEvents(void) {
     SDL_Event event;
-        
+    Pad *pad;
+
     while(SDL_PollEvent(&event)) {
         switch(event.type) {
-            case SDL_KEYDOWN: keyDown(event.key.keysym.sym); break;
-            case SDL_KEYUP:   keyUp(event.key.keysym.sym); break;
-            
-            case SDL_JOYBUTTONDOWN: joyDown(event.jbutton.which, event.jbutton.button); break;
-            case SDL_JOYBUTTONUP:   joyUp(event.jbutton.which, event.jbutton.button); break;
+            case SDL_EVENT_KEY_DOWN:
+                if (!event.key.repeat) keyDown(event.key.scancode);
+                break;
+            case SDL_EVENT_KEY_UP: keyUp(event.key.scancode); break;
 
-            case SDL_JOYAXISMOTION: joyMotion(event.jaxis.which, event.jaxis.axis, event.jaxis.value); break;
-			
-	    case SDL_MOUSEBUTTONDOWN: mouseDown(event.button.button,event.button.x,event.button.y); break;
-	    case SDL_MOUSEBUTTONUP: mouseUp(event.button.button); break;
-	    case SDL_MOUSEMOTION: mouseMotion(event.motion.xrel, event.motion.yrel); break;
-            
-            case SDL_VIDEORESIZE: setup_opengl(event.resize.w,event.resize.h); break;
+            case SDL_EVENT_JOYSTICK_ADDED: padOpen(event.jdevice.which); break;
+            case SDL_EVENT_JOYSTICK_REMOVED:
+                if ((pad=padFind(event.jdevice.which))) padClose(pad);
+                break;
 
-            case SDL_QUIT:    exit(0); break;
-            
+            case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
+            case SDL_EVENT_GAMEPAD_BUTTON_UP:
+                if ((pad=padFind(event.gbutton.which))) {
+                    padButton(pad, event.gbutton.button, event.gbutton.down);
+                }
+                break;
+            case SDL_EVENT_GAMEPAD_AXIS_MOTION:
+                if ((pad=padFind(event.gaxis.which)) && event.gaxis.axis <= SDL_GAMEPAD_AXIS_LEFTY) {
+                    padAxis(pad, event.gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY, event.gaxis.value);
+                }
+                break;
+
+            /* gamepads send these too, so only use them for plain joysticks */
+            case SDL_EVENT_JOYSTICK_BUTTON_DOWN:
+            case SDL_EVENT_JOYSTICK_BUTTON_UP:
+                if ((pad=padFind(event.jbutton.which)) && pad->joystick) {
+                    joyButton(pad, event.jbutton.button, event.jbutton.down);
+                }
+                break;
+            case SDL_EVENT_JOYSTICK_AXIS_MOTION:
+                if ((pad=padFind(event.jaxis.which)) && pad->joystick && event.jaxis.axis <= 1) {
+                    padAxis(pad, event.jaxis.axis == 1, event.jaxis.value);
+                }
+                break;
+            case SDL_EVENT_JOYSTICK_HAT_MOTION:
+                if ((pad=padFind(event.jhat.which)) && pad->joystick && event.jhat.hat == 0) {
+                    joyHat(pad, event.jhat.value);
+                }
+                break;
+
+            case SDL_EVENT_MOUSE_BUTTON_DOWN: mouseGrab(true); break;
+            case SDL_EVENT_MOUSE_BUTTON_UP: mouseGrab(false); break;
+            case SDL_EVENT_MOUSE_MOTION: mouseMotion(event.motion.xrel, event.motion.yrel); break;
+
+            case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+                setup_opengl(event.window.data1, event.window.data2);
+                break;
+
+            case SDL_EVENT_QUIT: exit(0); break;
+
             default:
                 break;
         }

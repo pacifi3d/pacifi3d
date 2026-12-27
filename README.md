@@ -50,9 +50,9 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 
 | Input | Action |
 | --- | --- |
-| Arrow keys / Joypad | Move Pac-Man |
-| `1` / `2` | Start game |
-| `5` / `6` | Add coin |
+| Arrow keys / Gamepad d-pad or left stick | Move Pac-Man |
+| `1` / `2` / Gamepad Start | Start game |
+| `5` / `6` / Gamepad Back | Add coin |
 | `F1` | Cycle between camera views |
 | `F2` | Reset Pac-Man |
 | `F3` | Toggle sound |
@@ -63,7 +63,7 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 
 ## Building
 
-Pacifi3D requires CMake (3.16+), a C compiler, the SDL 1.2 development libraries (e.g., `sdl12-compat-devel` / `libsdl1.2-dev`), and OpenGL/GLU.
+Pacifi3D requires CMake (3.16+), a C compiler, the SDL3 development libraries (e.g., `SDL3-devel` / `libsdl3-dev`), and OpenGL.
 
 ```sh
 cmake -B build
@@ -88,7 +88,7 @@ cd build && cpack
 To cross-compile for 64-bit Windows from Fedora Linux (MinGW-w64):
 
 ```sh
-sudo dnf install mingw64-gcc mingw64-sdl12-compat mingw64-filesystem
+sudo dnf install mingw64-gcc mingw64-SDL3 mingw64-filesystem
 cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win64
 ```

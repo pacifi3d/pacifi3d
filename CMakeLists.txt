@@ -34,16 +34,8 @@ add_custom_command(
     VERBATIM
 )
 
-# --- Dependencies: SDL 1.2 + OpenGL/GLU + libm ---
-find_package(PkgConfig QUIET)
-if(PkgConfig_FOUND)
-    pkg_check_modules(SDL QUIET IMPORTED_TARGET sdl)
-endif()
-
-if(NOT TARGET PkgConfig::SDL)
-    find_package(SDL REQUIRED)
-endif()
-
+# --- Dependencies: SDL3 + OpenGL + libm ---
+find_package(SDL3 REQUIRED CONFIG)
 find_package(OpenGL REQUIRED)
 find_library(MATH_LIBRARY m)
 
@@ -99,11 +91,7 @@ target_compile_definitions(pacifi3d PRIVATE
 )
 
 if(WIN32)
-    target_compile_definitions(pacifi3d PRIVATE WIN32 MODEREINIT)
-elseif(APPLE)
-    target_compile_definitions(pacifi3d PRIVATE MODEREINIT)
-else()
-    target_compile_definitions(pacifi3d PRIVATE MODEONSCALE)
+    target_compile_definitions(pacifi3d PRIVATE WIN32)
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -123,12 +111,7 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     )
 endif()
 
-if(TARGET PkgConfig::SDL)
-    target_link_libraries(pacifi3d PRIVATE PkgConfig::SDL)
-else()
-    target_include_directories(pacifi3d PRIVATE ${SDL_INCLUDE_DIR})
-    target_link_libraries(pacifi3d PRIVATE ${SDL_LIBRARY})
-endif()
+target_link_libraries(pacifi3d PRIVATE SDL3::SDL3)
 
 if(TARGET OpenGL::GL)
     target_link_libraries(pacifi3d PRIVATE OpenGL::GL)
@@ -137,45 +120,20 @@ else()
     target_link_libraries(pacifi3d PRIVATE ${OPENGL_LIBRARIES})
 endif()
 
-if(TARGET OpenGL::GLU)
-    target_link_libraries(pacifi3d PRIVATE OpenGL::GLU)
-elseif(OPENGL_glu_LIBRARY)
-    target_link_libraries(pacifi3d PRIVATE "${OPENGL_glu_LIBRARY}")
-endif()
-
 if(MATH_LIBRARY)
     target_link_libraries(pacifi3d PRIVATE "${MATH_LIBRARY}")
 endif()
 
-if(WIN32)
-    set(WIN32_RUNTIME_DLLS)
-    set(_dll_search_dirs)
-    foreach(_root IN LISTS CMAKE_FIND_ROOT_PATH)
-        list(APPEND _dll_search_dirs "${_root}/bin")
-    endforeach()
-    if(DEFINED MINGW_SYSROOT)
-        list(APPEND _dll_search_dirs "${MINGW_SYSROOT}/bin")
-    endif()
-    list(REMOVE_DUPLICATES _dll_search_dirs)
-
-    foreach(_dll SDL.dll SDL2.dll SDL3.dll)
-        foreach(_dir IN LISTS _dll_search_dirs)
-            if(EXISTS "${_dir}/${_dll}")
-                list(APPEND WIN32_RUNTIME_DLLS "${_dir}/${_dll}")
-                break()
-            endif()
-        endforeach()
-    endforeach()
-
-    if(WIN32_RUNTIME_DLLS)
-        add_custom_command(TARGET pacifi3d POST_BUILD
-            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
-                ${WIN32_RUNTIME_DLLS}
-                "$<TARGET_FILE_DIR:pacifi3d>"
-            COMMENT "Copying SDL runtime DLLs"
-            VERBATIM
-        )
-    endif()
+# Windows needs SDL3.dll next to the executable
+if(WIN32 AND TARGET SDL3::SDL3-shared)
+    set(WIN32_RUNTIME_DLLS "$<TARGET_FILE:SDL3::SDL3-shared>")
+    add_custom_command(TARGET pacifi3d POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+            ${WIN32_RUNTIME_DLLS}
+            "$<TARGET_FILE_DIR:pacifi3d>"
+        COMMENT "Copying SDL3.dll"
+        VERBATIM
+    )
 endif()
 
 # --- Install & Packaging ---

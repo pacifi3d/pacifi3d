@@ -7,13 +7,13 @@
  */
 
 
-#include "SDL_opengl.h"
+#include <SDL3/SDL_opengl.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 
-#include "SDL.h"
+#include <SDL3/SDL.h>
 
 #define SPRITE
 #include "video.h"

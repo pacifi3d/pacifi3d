@@ -11,7 +11,7 @@
 #ifndef MESH_H
 #define MESH_H
 
-#include "SDL_opengl.h"
+#include <SDL3/SDL_opengl.h>
 
 /* mode is GL_QUADS, GL_QUAD_STRIP or GL_TRIANGLE_FAN */
 void mesh_begin(GLenum mode);
