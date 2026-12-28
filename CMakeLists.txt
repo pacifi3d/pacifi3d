@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Update this and WHATSNEW before tagging a release
-project(pacifi3d VERSION 0.4.0 LANGUAGES C)
+project(pacifi3d VERSION 0.4.1 LANGUAGES C)
 
 option(PACIFI3D_BUNDLED_SDL
     "Download SDL3 and build it into the executable, as used for releases" OFF)
@@ -77,7 +77,13 @@ set(PACIFI3D_SOURCES
 )
 
 if(WIN32)
+    # Name, version and manifest, as virus scanners distrust anonymous programs
+    configure_file(src/win32/version.h.in "${GENERATED_DIR}/version.h" @ONLY)
     list(APPEND PACIFI3D_SOURCES src/win32/pacman.rc)
+    if(MSVC)
+        # Merged with the linker's own manifest. MinGW gets it from pacman.rc
+        list(APPEND PACIFI3D_SOURCES src/win32/pacifi3d.manifest)
+    endif()
     add_executable(pacifi3d WIN32 ${PACIFI3D_SOURCES})
 elseif(APPLE)
     set(MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/macosx/pacifi3d.icns")
@@ -124,6 +130,10 @@ endif()
 if(MSVC)
     target_compile_definitions(pacifi3d PRIVATE
         _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+    # No build time, so that the same code gives the same file
+    target_link_options(pacifi3d PRIVATE /Brepro)
+elseif(MINGW)
+    target_link_options(pacifi3d PRIVATE -Wl,--no-insert-timestamp)
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")

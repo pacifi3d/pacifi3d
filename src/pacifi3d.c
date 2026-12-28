@@ -51,7 +51,7 @@ int main(int argc, char* argv[])
         exit(-1);
     }
 
-    /* Displays version number, date and time */
+    /* Displays name and version number */
     puts(VERSION1);
     puts(VERSION2);
 

@@ -1,7 +1,12 @@
 Pacifi3D (C) 2005 Fosters
 =========================
 
-2026-12-28: Pacifi3D 0.4.0
+2026-12-28: Pacifi3D 0.4.1
+- The Windows version now includes its name and version details.
+- Shows the version on starting, instead of the build time.
+
+
+2026-12-28: Pacifi3D 0.4.0 (not published)
 - Fixed the sound glitches and uneven speed.
 - Much faster drawing on some systems.
 - Zipped ROMs, and checking of ROMs by CRC.
