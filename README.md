@@ -109,11 +109,13 @@ For the Linux build, check that OpenGL is using your graphics card with `glxinfo
 
 ### Releases
 
-GitHub Actions builds every pull request and every change to `main`. To make a release:
+GitHub Actions builds the Windows and Linux versions for every pull request and every change to `main`. To make a release:
 
 1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
 2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
-3. Try the downloads on the draft release that appears on GitHub, then publish it. The Mac build is optional: if it fails or GitHub has no Mac available, the release is made without it, after a wait of about 15 minutes. Check the macOS job for errors, as they don't fail the whole build.
+3. Try the downloads on the draft release that appears on GitHub, then publish it.
+
+The Mac version is only built when asked for: on GitHub, go to Actions → Build → Run workflow and choose a branch or tag. Its zip is then listed under Artifacts on that run's page, and can be added to a release by hand.
 
 ROMs must never be committed or released. Each build runs `tools/check-no-roms.py` over the git history and the finished packages, and stops if it recognises one.
 
