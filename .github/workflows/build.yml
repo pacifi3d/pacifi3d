@@ -30,6 +30,8 @@ jobs:
     needs: no-roms
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    # GitHub does not always provide a Mac, so releases can go ahead without one
+    continue-on-error: ${{ matrix.name == 'macOS' }}
     strategy:
       fail-fast: false
       matrix:
@@ -100,8 +102,9 @@ jobs:
 
   release:
     name: Draft release
-    if: github.ref_type == 'tag'
-    needs: build
+    # Runs even if the Mac build did not; the first check below requires the rest
+    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.no-roms.result == 'success' }}
+    needs: [no-roms, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -111,6 +114,19 @@ jobs:
         with:
           path: packages
           merge-multiple: true
+
+      - name: Check that the packages are there
+        run: |
+          ls -l packages
+          for package in windows-x64.zip linux-x86_64.tar.gz; do
+            if ! ls packages/pacifi3d-*-"$package"; then
+              echo "::error::The $package package is missing"
+              exit 1
+            fi
+          done
+          if ! ls packages/pacifi3d-*-macos.zip; then
+            echo "::warning::There is no Mac package in this release"
+          fi
 
       - name: Check the version and look for ROMs once more
         run: |

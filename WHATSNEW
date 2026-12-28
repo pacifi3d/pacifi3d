@@ -10,6 +10,8 @@ Unreleased: Pacifi3D 0.4.0
 - Joystick controls rotate in First person views.
 - Explains what to do when ROMs are missing.
 - Fixed crashes on starting and quitting.
+- Downloads for Windows and Linux. The macOS version is untested
+  and has no download yet.
 
 
 2005-04-01: Pacifi3D 0.3
