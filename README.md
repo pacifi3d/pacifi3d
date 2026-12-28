@@ -18,7 +18,7 @@ Once the scene is transformed into 3D, the camera can also be placed at the play
 
 ## Usage
 
-1. Download Pacifi3D for Windows, macOS or Linux from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building).
+1. Download Pacifi3D for Windows or Linux from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building). The macOS version is untested and has no download yet.
 2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details. On macOS, use `~/Library/Application Support/Pacifi3D/roms/`.
 3. Run the executable:
 
@@ -113,7 +113,7 @@ GitHub Actions builds every pull request and every change to `main`. To make a r
 
 1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
 2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
-3. Try the downloads on the draft release that appears on GitHub, then publish it.
+3. Try the downloads on the draft release that appears on GitHub, then publish it. The Mac build is optional: if it fails or GitHub has no Mac available, the release is made without it, after a wait of about 15 minutes. Check the macOS job for errors, as they don't fail the whole build.
 
 ROMs must never be committed or released. Each build runs `tools/check-no-roms.py` over the git history and the finished packages, and stops if it recognises one.
 
