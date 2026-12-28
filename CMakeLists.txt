@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.16)
 
-project(pacifi3d LANGUAGES C)
+# Update this and WHATSNEW before tagging a release
+project(pacifi3d VERSION 0.4.0 LANGUAGES C)
+
+option(PACIFI3D_BUNDLED_SDL
+    "Download SDL3 and build it into the executable, as used for releases" OFF)
 
 # Default to Release for single-configuration generators
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
@@ -35,7 +39,21 @@ add_custom_command(
 )
 
 # --- Dependencies: SDL3 + OpenGL + libm ---
-find_package(SDL3 REQUIRED CONFIG)
+if(PACIFI3D_BUNDLED_SDL)
+    include(FetchContent)
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
+    # Don't require the Visual C++ runtime to be installed either
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    FetchContent_Declare(SDL3
+        URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+        URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+    )
+    FetchContent_MakeAvailable(SDL3)
+else()
+    find_package(SDL3 REQUIRED CONFIG)
+endif()
 find_package(OpenGL REQUIRED)
 find_library(MATH_LIBRARY m)
 
@@ -64,8 +82,7 @@ if(WIN32)
 elseif(APPLE)
     set(MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/macosx/pacifi3d.icns")
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/src/macosx/Info.plist" MACOS_PLIST_CONTENT)
-    string(REPLACE "%VERSION%, " "" MACOS_PLIST_CONTENT "${MACOS_PLIST_CONTENT}")
-    string(REPLACE "%VERSION%" "" MACOS_PLIST_CONTENT "${MACOS_PLIST_CONTENT}")
+    string(REPLACE "%VERSION%" "${PROJECT_VERSION}" MACOS_PLIST_CONTENT "${MACOS_PLIST_CONTENT}")
     set(MACOS_PLIST "${GENERATED_DIR}/Info.plist")
     file(WRITE "${MACOS_PLIST}" "${MACOS_PLIST_CONTENT}")
 
@@ -88,10 +105,25 @@ target_include_directories(pacifi3d PRIVATE
 
 target_compile_definitions(pacifi3d PRIVATE
     "INLINE=static inline"
+    "PACIFI3D_VERSION=\"${PROJECT_VERSION}\""
 )
 
 if(WIN32)
     target_compile_definitions(pacifi3d PRIVATE WIN32)
+endif()
+
+if(APPLE)
+    target_compile_definitions(pacifi3d PRIVATE GL_SILENCE_DEPRECATION)
+    # An unsigned app won't run on Apple silicon. "-" needs no certificate.
+    add_custom_command(TARGET pacifi3d POST_BUILD
+        COMMAND codesign --force --sign - "$<TARGET_BUNDLE_DIR:pacifi3d>"
+        VERBATIM
+    )
+endif()
+
+if(MSVC)
+    target_compile_definitions(pacifi3d PRIVATE
+        _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
 endif()
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
@@ -137,34 +169,38 @@ if(WIN32 AND TARGET SDL3::SDL3-shared)
 endif()
 
 # --- Install & Packaging ---
-include(GNUInstallDirs)
+# The game runs from its own folder, with roms/ next to it. ROMs must never be
+# distributed, so only name files here and never whole directories of ROMs.
+if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
+    set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/dist" CACHE PATH "" FORCE)
+endif()
 
 install(TARGETS pacifi3d
-    RUNTIME DESTINATION "${CMAKE_INSTALL_BINDIR}"
+    RUNTIME DESTINATION .
     BUNDLE DESTINATION .
 )
 
 if(WIN32 AND WIN32_RUNTIME_DLLS)
-    install(FILES ${WIN32_RUNTIME_DLLS}
-        DESTINATION "${CMAKE_INSTALL_BINDIR}"
-    )
+    install(FILES ${WIN32_RUNTIME_DLLS} DESTINATION .)
 endif()
 
-install(FILES README.md WHATSNEW
-    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
+install(FILES README.md WHATSNEW DESTINATION .)
+install(FILES
+    doc/screen1.jpg doc/screen2.jpg doc/screen3.jpg doc/screen4.jpg
+    DESTINATION doc
 )
+install(FILES roms/rom.txt DESTINATION roms)
 
-install(DIRECTORY doc/
-    DESTINATION "${CMAKE_INSTALL_DOCDIR}"
-)
-
-install(FILES roms/rom.txt
-    DESTINATION "${CMAKE_INSTALL_DATADIR}/pacifi3d/roms"
-)
-
-set(CPACK_PACKAGE_NAME "pacifi3d")
 set(CPACK_PACKAGE_VENDOR "Pacifi3D")
 if(WIN32)
+    set(PACKAGE_PLATFORM "windows-x64")
+elseif(APPLE)
+    set(PACKAGE_PLATFORM "macos")
+else()
+    string(TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}" PACKAGE_PLATFORM)
+endif()
+set(CPACK_PACKAGE_FILE_NAME "pacifi3d-${PROJECT_VERSION}-${PACKAGE_PLATFORM}")
+if(WIN32 OR APPLE)
     set(CPACK_GENERATOR "ZIP")
 else()
     set(CPACK_GENERATOR "TGZ")

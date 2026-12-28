@@ -40,6 +40,11 @@ int main(int argc, char* argv[])
 {
     SDL_Surface *icon_surface;
 
+    if (argc > 1 && !strcmp(argv[1], "--version")) {
+        puts("Pacifi3D " PACIFI3D_VERSION);
+        return 0;
+    }
+
     /* Initialise SDL */
     if(!SDL_Init(SDL_INIT_GAMEPAD)) {
         printf("Could not initialize SDL: %s.\n", SDL_GetError());

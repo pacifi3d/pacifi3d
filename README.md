@@ -18,8 +18,8 @@ Once the scene is transformed into 3D, the camera can also be placed at the play
 
 ## Usage
 
-1. Build `pacifi3d` (see [Building](#building)) or obtain a binary for your system.
-2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details.
+1. Download Pacifi3D for Windows, macOS or Linux from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building).
+2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details. On macOS, use `~/Library/Application Support/Pacifi3D/roms/`.
 3. Run the executable:
 
 ```sh
@@ -79,11 +79,13 @@ cmake -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build
 ```
 
-To create a release archive:
+To create an archive with everything needed to run the game, except ROMs:
 
 ```sh
 cd build && cpack
 ```
+
+Add `-DPACIFI3D_BUNDLED_SDL=ON` to the first command to download SDL3 and build it into the executable, instead of using an installed copy.
 
 To cross-compile for 64-bit Windows from Fedora Linux (MinGW-w64):
 
@@ -104,6 +106,16 @@ The Linux build runs under WSL 2, but the Windows build is recommended for the b
 ```
 
 For the Linux build, check that OpenGL is using your graphics card with `glxinfo -B` (from `glx-utils` on Fedora or `mesa-utils` on Debian/Ubuntu). The renderer should start with `D3D12`. If it says `llvmpipe`, everything is being drawn by the CPU and the game may run slowly. Updating your graphics driver in Windows and then running `wsl --shutdown` may fix this.
+
+### Releases
+
+GitHub Actions builds every pull request and every change to `main`. To make a release:
+
+1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
+2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
+3. Try the downloads on the draft release that appears on GitHub, then publish it.
+
+ROMs must never be committed or released. Each build runs `tools/check-no-roms.py` over the git history and the finished packages, and stops if it recognises one.
 
 ## To Do
 

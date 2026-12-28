@@ -1,0 +1,131 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  no-roms:
+    name: Check for ROMs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check every file in the git history
+        run: python3 tools/check-no-roms.py --git
+
+  build:
+    name: ${{ matrix.name }}
+    needs: no-roms
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-24.04
+            program: dist/pacifi3d
+          - name: Windows
+            os: windows-latest
+            options: -A x64
+            program: dist/pacifi3d.exe
+          - name: macOS
+            os: macos-15
+            options: >-
+              -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+            program: dist/Pacifi3D.app/Contents/MacOS/Pacifi3D
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      # SDL loads these when it runs, so players only need what they use
+      - name: Install Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libgl-dev libegl-dev libdrm-dev libgbm-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev \
+            libwayland-dev libdecor-0-dev \
+            libasound2-dev libpulse-dev libpipewire-0.3-dev \
+            libudev-dev libdbus-1-dev
+
+      - name: Configure
+        env:
+          OPTIONS: ${{ matrix.options }}
+        run: |
+          read -ra options <<< "$OPTIONS"
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DPACIFI3D_BUNDLED_SDL=ON "${options[@]}"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Check that it starts
+        run: |
+          cmake --install build --config Release --prefix dist
+          "$PROGRAM" --version
+        env:
+          PROGRAM: ${{ matrix.program }}
+
+      - name: Package
+        run: cpack --config build/CPackConfig.cmake -C Release -B packages
+
+      - name: Check the package for ROMs
+        run: |
+          rm -rf packages/_CPack_Packages
+          ls -l packages
+          python3 tools/check-no-roms.py packages dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: packages/pacifi3d-*
+          if-no-files-found: error
+
+  release:
+    name: Draft release
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: packages
+          merge-multiple: true
+
+      - name: Check the version and look for ROMs once more
+        run: |
+          version=$(sed -nE 's/^project\(pacifi3d VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in CMakeLists.txt"
+            exit 1
+          fi
+          python3 tools/check-no-roms.py packages
+
+      # Only a draft, so it can be tried before anyone else sees it
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd packages && sha256sum pacifi3d-* > SHA256SUMS.txt)
+          gh release create "$GITHUB_REF_NAME" packages/* --draft \
+            --title "Pacifi3D ${GITHUB_REF_NAME#v}" --generate-notes
