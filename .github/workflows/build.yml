@@ -5,13 +5,13 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-  workflow_dispatch:
+  workflow_dispatch: # also builds the Mac version
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -30,8 +30,6 @@ jobs:
     needs: no-roms
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
-    # GitHub does not always provide a Mac, so releases can go ahead without one
-    continue-on-error: ${{ matrix.name == 'macOS' }}
     strategy:
       fail-fast: false
       matrix:
@@ -43,16 +41,13 @@ jobs:
             os: windows-latest
             options: -A x64
             program: dist/pacifi3d.exe
-          - name: macOS
-            os: macos-15
-            options: >-
-              -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
-              -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
-            program: dist/Pacifi3D.app/Contents/MacOS/Pacifi3D
+    env:
+      OPTIONS: ${{ matrix.options }}
+      PROGRAM: ${{ matrix.program }}
     defaults:
       run:
         shell: bash
-    steps:
+    steps: &build-steps
       - uses: actions/checkout@v7
 
       # SDL loads these when it runs, so players only need what they use
@@ -69,8 +64,6 @@ jobs:
             libudev-dev libdbus-1-dev
 
       - name: Configure
-        env:
-          OPTIONS: ${{ matrix.options }}
         run: |
           read -ra options <<< "$OPTIONS"
           cmake -B build -DCMAKE_BUILD_TYPE=Release -DPACIFI3D_BUNDLED_SDL=ON "${options[@]}"
@@ -82,8 +75,6 @@ jobs:
         run: |
           cmake --install build --config Release --prefix dist
           "$PROGRAM" --version
-        env:
-          PROGRAM: ${{ matrix.program }}
 
       - name: Package
         run: cpack --config build/CPackConfig.cmake -C Release -B packages
@@ -96,15 +87,31 @@ jobs:
 
       - uses: actions/upload-artifact@v7
         with:
-          name: ${{ matrix.name }}
+          name: ${{ runner.os }}
           path: packages/pacifi3d-*
           if-no-files-found: error
 
+  # Only when started by hand, as GitHub has not been providing a Mac
+  mac:
+    name: macOS
+    if: github.event_name == 'workflow_dispatch'
+    needs: no-roms
+    runs-on: macos-15
+    timeout-minutes: 45
+    env:
+      OPTIONS: >-
+        -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64
+        -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+      PROGRAM: dist/Pacifi3D.app/Contents/MacOS/Pacifi3D
+    defaults:
+      run:
+        shell: bash
+    steps: *build-steps
+
   release:
     name: Draft release
-    # Runs even if the Mac build did not; the first check below requires the rest
-    if: ${{ !cancelled() && github.ref_type == 'tag' && needs.no-roms.result == 'success' }}
-    needs: [no-roms, build]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,19 +121,6 @@ jobs:
         with:
           path: packages
           merge-multiple: true
-
-      - name: Check that the packages are there
-        run: |
-          ls -l packages
-          for package in windows-x64.zip linux-x86_64.tar.gz; do
-            if ! ls packages/pacifi3d-*-"$package"; then
-              echo "::error::The $package package is missing"
-              exit 1
-            fi
-          done
-          if ! ls packages/pacifi3d-*-macos.zip; then
-            echo "::warning::There is no Mac package in this release"
-          fi
 
       - name: Check the version and look for ROMs once more
         run: |
