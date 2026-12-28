@@ -1,20 +1,32 @@
 /*
  * mesh.h
  *
- * Builds display lists out of as few draw calls as possible.
+ * Builds the 3D models. They are all made at the start, then kept together on
+ * the graphics card.
  *
- * Used like glBegin/glVertex/glEnd, but everything is converted to triangles
- * and gathered into a single draw. Some OpenGL drivers (notably Direct3D 12
- * under WSL) are extremely slow when given thousands of tiny draws.
+ *   model = mesh_new();
+ *   mesh_begin(MESH_QUADS);     as many times as needed
+ *   mesh_normal3f(...);
+ *   mesh_vertex3f(...);
+ *   ...
+ *   mesh_upload();              once, after making every model
+ *   mesh_draw(model);
  */
 
 #ifndef MESH_H
 #define MESH_H
 
-#include <SDL3/SDL_opengl.h>
+/* how vertices join up */
+typedef enum {
+    MESH_QUADS,          /* every four make a separate quad */
+    MESH_QUAD_STRIP,     /* every two make a quad with the two before */
+    MESH_TRIANGLE_FAN    /* triangles that all share the first vertex */
+} mesh_shape;
 
-/* mode is GL_QUADS, GL_QUAD_STRIP or GL_TRIANGLE_FAN */
-void mesh_begin(GLenum mode);
+/* start a new model, and finish the last one */
+int mesh_new(void);
+
+void mesh_begin(mesh_shape shape);
 void mesh_normal3f(float x, float y, float z);
 void mesh_normal3fv(const float *n);
 void mesh_vertex3f(float x, float y, float z);
@@ -23,7 +35,7 @@ void mesh_vertex3fv(const float *v);
 /* a whole sphere, does not need mesh_begin */
 void mesh_sphere(float x, float y, float z, float radius, int slices, int stacks);
 
-/* Finish the draw. This must be called before any other OpenGL call. */
-void mesh_flush(void);
+void mesh_upload(void);
+void mesh_draw(int model);
 
 #endif /* MESH_H */

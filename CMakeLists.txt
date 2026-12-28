@@ -15,11 +15,6 @@ endif()
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
-# Prefer GLVND on modern Linux systems when available
-if(POLICY CMP0072)
-    cmake_policy(SET CMP0072 NEW)
-endif()
-
 # --- Generate icon.h from src/icon.bmp (pure CMake for cross-compiling) ---
 set(GENERATED_DIR "${CMAKE_CURRENT_BINARY_DIR}/generated")
 set(ICON_HEADER "${GENERATED_DIR}/icon.h")
@@ -38,7 +33,7 @@ add_custom_command(
     VERBATIM
 )
 
-# --- Dependencies: SDL3 + OpenGL + libm ---
+# --- Dependencies: SDL3 + libm. OpenGL is found by SDL when the game runs ---
 if(PACIFI3D_BUNDLED_SDL)
     include(FetchContent)
     set(SDL_SHARED OFF CACHE BOOL "" FORCE)
@@ -54,18 +49,19 @@ if(PACIFI3D_BUNDLED_SDL)
 else()
     find_package(SDL3 REQUIRED CONFIG)
 endif()
-find_package(OpenGL REQUIRED)
 find_library(MATH_LIBRARY m)
 
 # --- Main executable ---
 set(PACIFI3D_SOURCES
     src/ghost.c
     src/input.c
+    src/matrix.c
     src/memory.c
     src/mesh.c
     src/namco.c
     src/pacifi3d.c
     src/pacman.c
+    src/render.c
     src/rom.c
     src/sound.c
     src/streams.c
@@ -154,13 +150,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 
 target_link_libraries(pacifi3d PRIVATE SDL3::SDL3)
-
-if(TARGET OpenGL::GL)
-    target_link_libraries(pacifi3d PRIVATE OpenGL::GL)
-else()
-    target_include_directories(pacifi3d PRIVATE ${OPENGL_INCLUDE_DIR})
-    target_link_libraries(pacifi3d PRIVATE ${OPENGL_LIBRARIES})
-endif()
 
 if(MATH_LIBRARY)
     target_link_libraries(pacifi3d PRIVATE "${MATH_LIBRARY}")

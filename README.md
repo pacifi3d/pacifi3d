@@ -63,7 +63,7 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 
 ## Building
 
-Pacifi3D requires CMake (3.16+), a C compiler, the SDL3 development libraries (e.g., `SDL3-devel` / `libsdl3-dev`), and OpenGL.
+Pacifi3D requires CMake (3.16+), a C compiler, and the SDL3 development libraries (e.g., `SDL3-devel` / `libsdl3-dev`). Running it needs a graphics driver with OpenGL 3.3 or OpenGL ES 3.0.
 
 ```sh
 cmake -B build

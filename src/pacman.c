@@ -7,8 +7,6 @@
  */
 
 
-#include <SDL3/SDL_opengl.h>
-
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -24,8 +22,9 @@
 
 enum {X, Y, Z} axes;
 
-static GLuint pacmanlists[64];
-static GLuint mouthlists[64];
+static int pacman_models[64];
+static int mouth_models[64];
+static float turn_z[64], turn_y[64];
 
 static float mesh[SLICES][STACKS][3];
 static float normals[SLICES][STACKS][3];
@@ -34,17 +33,14 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
     int i, j;
     int offset = mouth_angle / 360.0 * SLICES / 2.0;
 
-    pacmanlists[sprite] = glGenLists(1);
+    turn_z[sprite] = rotz;
+    turn_y[sprite] = roty;
 
-    glNewList(pacmanlists[sprite], GL_COMPILE);
-    glPushMatrix();
-    glRotatef(rotz,0.0,0.0,1.0);
-    glRotatef(roty,0.0,1.0,0.0);
-
+    pacman_models[sprite] = mesh_new();
 
     /* main bit of sphere */
     for (j=0; j<STACKS-1; j++) {
-	mesh_begin(GL_QUAD_STRIP);
+	mesh_begin(MESH_QUAD_STRIP);
 	for (i=offset; i<SLICES-offset; i++) {
             mesh_normal3fv(normals[i][j+1]);
             mesh_vertex3fv(mesh[i][j+1]);
@@ -59,7 +55,7 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
     }
 
     /* top of sphere */
-    mesh_begin(GL_TRIANGLE_FAN);
+    mesh_begin(MESH_TRIANGLE_FAN);
     mesh_normal3f(0,1.0,0);
     mesh_vertex3f(0,RADIUS,0);
     for (i=offset; i<SLICES-offset; i++) {
@@ -69,22 +65,11 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
     mesh_normal3fv(normals[i%SLICES][STACKS-1]);
     mesh_vertex3fv(mesh[i%SLICES][STACKS-1]);
 
-    mesh_flush();
-    glPopMatrix();
-    glEndList();
-
-
-    mouthlists[sprite] = glGenLists(1);
-
-    glNewList(mouthlists[sprite], GL_COMPILE);
-
-    glPushMatrix();
-    glRotatef(rotz,0.0,0.0,1.0);
-    glRotatef(roty,0.0,1.0,0.0);
+    mouth_models[sprite] = mesh_new();
 
     /* inside mouth */
     if (offset > 0 && offset < SLICES) {
-        mesh_begin(GL_TRIANGLE_FAN);
+        mesh_begin(MESH_TRIANGLE_FAN);
 	mesh_vertex3f(0,0,0);
 	mesh_vertex3f(0,RADIUS,0);
 	for(j=0;j<STACKS;j++) {
@@ -96,12 +81,6 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
 	}
 	mesh_vertex3f(0,-RADIUS,0);
     }
-    mesh_flush();
-    glPopMatrix();
-    glEndList();
-
-
-
 }
 
 
@@ -150,24 +129,25 @@ int construct_pacman (void) {
 
 
 void draw_pacman (int sprite, int color) {
-    glPushMatrix();
+    matrix_push();
+    matrix_rotate(turn_z[sprite],0.0,0.0,1.0);
+    matrix_rotate(turn_y[sprite],0.0,1.0,0.0);
 
     COLORGL(3);
-    glCallList(pacmanlists[sprite]);
+    mesh_draw(pacman_models[sprite]);
 
-    COLORGL(0);
     /* temporarily color red */
-    glColor3f(1.0,0.0,0.0);
-    glCallList(mouthlists[sprite]);
+    render_color(1.0,0.0,0.0);
+    mesh_draw(mouth_models[sprite]);
 
-    glPopMatrix();
+    matrix_pop();
 }
 
 void draw_big_pacman (int sprite, int color) {
-    glPushMatrix();
-    glScalef(2.0,2.0,2.0);
+    matrix_push();
+    matrix_scale(2.0,2.0,2.0);
     draw_pacman(sprite, color);
-    glPopMatrix();
+    matrix_pop();
 }
 
 

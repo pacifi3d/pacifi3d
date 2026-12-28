@@ -7,7 +7,6 @@
 #include <stdlib.h>
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_opengl.h>
 
 #include <string.h>
 #include <math.h>
@@ -23,11 +22,9 @@
 #define SCREENHEIGHT (36*8)
 #define SCREENRATIO (((float)SCREENWIDTH)/((float)SCREENHEIGHT))
 
-#define TEXTUREWIDTH 256
-#define TEXTUREHEIGHT 512
-
-#define MAXTEXX (float)( ((float)SCREENWIDTH) / ((float)TEXTUREWIDTH))
-#define MAXTEXY (float)( ((float)SCREENHEIGHT) / ((float)TEXTUREHEIGHT))
+/* size of the 2D screen when drawn */
+#define PICTUREWIDTH 0.5625f
+#define PICTUREHEIGHT 0.875f
 
 #define TOTAL_COLORS 0x80
 
@@ -52,7 +49,6 @@ Uint8 sprites[64][16][16];
 
 
 SDL_Window       *window;
-static SDL_GLContext glcontext;
 SDL_Surface      *video_buffer;
 SDL_Surface      *tile_layer;
 
@@ -61,13 +57,10 @@ SDL_Rect         screenrect={0,0,SCREENWIDTH,SCREENHEIGHT};
 int flipscreen = 0;
 int display_mode=THIRD_PERSON;
 int snap_no=0;
-GLuint pactexture;
-GLuint displayList;
 
 /* Dimensions of our window in pixels. */
 static int width = 0;
 static int height = 0;
-static float ratio=1.0;
 
 int magictile=255;
 
@@ -89,20 +82,19 @@ void    video_draw_screen(void);
 void    video_save_snapshot(void);
 void    video_setup(void);
 
-void setup_opengl( int w, int h );
-
-void setup_texture(void);
-
 /*----------------------------------------------------------------------------*/
-void init_gl_objs(void) {
-    setup_texture();
-    init_pacman_3d_objs();
+static void video_error( const char *message )
+{
+    fprintf( stderr, "%s\n", message );
+    SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window );
+    exit( 1 );
 }
 
 
 int    video_init(void)
 {
     SDL_Rect usable;
+    char message[1024];
     float scale;
     int w = 800, h = 600;
 
@@ -113,19 +105,14 @@ int    video_init(void)
         exit( 1 );
     }
 
-    /* setup opengl */
-    SDL_GL_SetAttribute( SDL_GL_RED_SIZE, 5 );
-    SDL_GL_SetAttribute( SDL_GL_GREEN_SIZE, 5 );
-    SDL_GL_SetAttribute( SDL_GL_BLUE_SIZE, 5 );
-    SDL_GL_SetAttribute( SDL_GL_DEPTH_SIZE, 24 );
-    SDL_GL_SetAttribute( SDL_GL_DOUBLEBUFFER, 1 );
-
-    window = SDL_CreateWindow( VERSION1, w, h,
-                               SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE |
-                               SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN );
+    window = render_create_window( VERSION1, w, h,
+                                   SDL_WINDOW_RESIZABLE |
+                                   SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN );
     if( window == NULL ) {
-        fprintf( stderr, "Could not create window: %s\n", SDL_GetError( ) );
-        exit( 1 );
+        snprintf( message, sizeof(message),
+                  "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
+                  "Updating your graphics driver may help.\n\n%s", SDL_GetError( ) );
+        video_error( message );
     }
 
     /* Where window sizes are in physical pixels, enlarge to suit the display */
@@ -141,19 +128,13 @@ int    video_init(void)
         }
     }
 
-    glcontext = SDL_GL_CreateContext( window );
-    if( glcontext == NULL ) {
-        fprintf( stderr, "Could not start OpenGL: %s\n", SDL_GetError( ) );
-        exit( 1 );
-    }
-
     /* We keep our own time, as the display may not run at Pac-Man's speed */
     SDL_GL_SetSwapInterval( 0 );
 
     SDL_ShowWindow( window );
     SDL_SyncWindow( window );
     SDL_GetWindowSizeInPixels( window, &w, &h );
-    setup_opengl( w, h );
+    video_resize( w, h );
 
     /* create 2D pixel buffers for pacman emulation */
     /* bytes are always in R,G,B order, as OpenGL expects */
@@ -177,49 +158,22 @@ int    video_init(void)
     video_sprite_init();
 
     /* initialise 3d objects */
-    init_gl_objs();
+    init_pacman_3d_objs();
 
     return 1;
 }
 
 
-void setup_opengl( int w, int h )
+void video_resize( int w, int h )
 {
-    double top;
-
     /* nothing to draw on, such as when minimised */
     if( w <= 0 || h <= 0 ) return;
-
-    ratio = (float) w / (float) h;
 
     /* store new width and height */
     width=w;
     height=h;
 
-    /* Our shading model--Gouraud (smooth). */
-    glShadeModel( GL_SMOOTH );
-    glEnable (GL_DEPTH_TEST);  /* enable depth buffering */
-    glFrontFace( GL_CW );
-
-    /* Set the clear color. */
-    glClearColor( 0, 0, 0, 0 );
-    glClearDepth(100.0);
-
-    /* Setup our viewport. */
-    glViewport( 0, 0, width, height );
-
-    /*
-     * Change to the projection matrix and set
-     * our viewing volume.
-     */
-    glMatrixMode( GL_PROJECTION );
-    glLoadIdentity( );
-    /* 60 degree field of view */
-    top = tan( 30.0 * M_PI / 180.0 );
-    glFrustum( -top * ratio, top * ratio, -top, top, 1.0, 8192.0 );
-    glTranslatef(0.0,0.0,-2.5);
-    glMatrixMode( GL_MODELVIEW );
-
+    render_resize( width, height );
 }
 
 /*----------------------------------------------------------------------------*/
@@ -228,7 +182,7 @@ void    video_shutdown(void)
 
     SDL_DestroySurface( video_buffer );
     SDL_DestroySurface( tile_layer );
-    if (glcontext != NULL) SDL_GL_DestroyContext( glcontext );
+    render_shutdown();
     if (window != NULL) SDL_DestroyWindow( window );
 
 }
@@ -462,15 +416,15 @@ void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
 
     x=SCREENWIDTH-x-8;
 
-    glPushMatrix();
+    matrix_push();
 
     /* text layer */
     if (textlayer[tile]
        || (y==192 && x==80 && tile==16) /* pill on title screen */
        || (y==208 && x==80 && tile==20) /* power pill on title screen */) {
       
-      glLoadIdentity();
-      glScalef(2.0/SCREENWIDTH, 2.0/SCREENWIDTH, 2.0/SCREENWIDTH);
+      matrix_identity();
+      matrix_scale(2.0/SCREENWIDTH, 2.0/SCREENWIDTH, 2.0/SCREENWIDTH);
     }
     
     color*=4;
@@ -478,11 +432,11 @@ void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
     x=x+4-(28*4);
     y=-(y+4-(36*4));
     
-    glTranslatef(x,y,0);
+    matrix_translate(x,y,0);
     if (flipx) FLIPX;
     if (flipy) FLIPY;
     draw_3d_tile(tile,color);
-    glPopMatrix();
+    matrix_pop();
 }
 
 
@@ -598,13 +552,13 @@ void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
     x=x+8-(28*4);
     y=-(y+8-(36*4));
 
-    glPushMatrix();
-    glTranslatef(x,y,0);
+    matrix_push();
+    matrix_translate(x,y,0);
     if (flipx) FLIPX;
     if (flipy) FLIPY;
 
     draw_3d_sprite(sprite, color);
-    glPopMatrix();
+    matrix_pop();
 }
 
 /*----------------------------------------------------------------------------*/
@@ -702,83 +656,10 @@ void video_emulate_video(void)
 }
 
 
-void makedisplaylist (void) {
-  if (glIsList(displayList))
-    glDeleteLists(displayList, 1);
-
-  displayList = glGenLists(1);
-  glNewList(displayList, GL_COMPILE);
-
-  glColor3f(1.0,1.0,1.0);
-
-  glEnable(GL_TEXTURE_2D);
-
-  glBindTexture(GL_TEXTURE_2D, pactexture);
-
-  glBegin(GL_QUADS);
-  
-  /* upper right */
-  glTexCoord2f(MAXTEXX, 0.0f); glVertex2f(MAXTEXY, 0.0f);
-  /* lower right */
-  glTexCoord2f(MAXTEXX, MAXTEXY); glVertex2f(MAXTEXY, -MAXTEXX);
-  /* lower left */
-  glTexCoord2f(0.0f, MAXTEXY); glVertex2f(0.0f, -MAXTEXX);
-  /* upper left */
-  glTexCoord2f(0.0f, 0.0f); glVertex2f(0.0f, 0.0f);
-
-  glEnd();
-
-  glDisable(GL_TEXTURE_2D);
-
-  glEndList();
-}
-
-
-void setup_texture(void) {
-  /* The texture is larger than video_buffer, so start with a blank image.
-   * drawpacman2D copies video_buffer into it each frame. */
-  void *blank = calloc(TEXTUREWIDTH * TEXTUREHEIGHT, 4);
-
-
-  glGenTextures(1,&pactexture);
-
-  glBindTexture(GL_TEXTURE_2D,pactexture);
-
-  /* No borders */
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP);
-
-  /* Bilinear filtering */
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-
-  glTexImage2D(GL_TEXTURE_2D,
-               0,
-           GL_RGBA,
-           TEXTUREWIDTH,
-           TEXTUREHEIGHT,
-               0, GL_RGBA, GL_UNSIGNED_BYTE, blank);
-  free(blank);
-
-  makedisplaylist();
-
-}
-
 void drawpacman2D (void) {
-  /* update texture */
-  glBindTexture(GL_TEXTURE_2D, pactexture);
-  glFlush();
-
   if(SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
-  glTexSubImage2D(GL_TEXTURE_2D,
-                  0, 0, 0,
-                  SCREENWIDTH, SCREENHEIGHT, GL_RGBA,
-                  GL_UNSIGNED_BYTE, video_buffer->pixels);
-
+  render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
   if(SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
-  
-  /* draw pacman display */
-  glCallList(displayList);
 }
 
 
@@ -799,11 +680,11 @@ void video_mouse_rot(float xrel, float yrel) {
 
 void video_isometric_view (void) {
   /* setup isometric view */
-  glLoadIdentity();
-  glTranslatef(0.0,0.0,-2.75);
-  glRotatef(rotx, 1, 0 ,0);
-  glRotatef(rotz, 0, 0, 1);
-  glScalef(3.75/SCREENWIDTH,3.75/SCREENWIDTH,3.75/SCREENWIDTH);
+  matrix_identity();
+  matrix_translate(0.0,0.0,-2.75);
+  matrix_rotate(rotx, 1, 0 ,0);
+  matrix_rotate(rotz, 0, 0, 1);
+  matrix_scale(3.75/SCREENWIDTH,3.75/SCREENWIDTH,3.75/SCREENWIDTH);
 
 }
 
@@ -824,11 +705,11 @@ void video_isometric_view (void) {
    
    dying=34-3f
 */
-static GLfloat olddirection=-90.0;
-static GLfloat playerx=0.0;
-static GLfloat playery=0.0;
-static GLfloat direction=-90.0;
-static GLfloat playerheight=-8.0;
+static float olddirection=-90.0;
+static float playerx=0.0;
+static float playery=0.0;
+static float direction=-90.0;
+static float playerheight=-8.0;
 void video_pacman_view (void) {
     int offs;
     int sprite = 0;
@@ -920,19 +801,19 @@ void video_pacman_view (void) {
     }
 
     /* scale for sprite and viewer */
-    glScalef(3.0*8.0,3.0*8.0,3.0*8.0);
-    glTranslatef(0,0,-8.0);
+    matrix_scale(3.0*8.0,3.0*8.0,3.0*8.0);
+    matrix_translate(0,0,-8.0);
 
     /* chase mode */
     if (display_mode == CHASE_VIEW) {
         /* move slightly behind and up */
-        glTranslatef(0,-8,-56.0);
+        matrix_translate(0,-8,-56.0);
         /* point down a little */
-        glRotatef(20.0,1,0,0);
+        matrix_rotate(20.0,1,0,0);
     }
 
     if (olddirection != direction) {
-	GLfloat diff=direction-olddirection;
+	float diff=direction-olddirection;
 
 	if (diff>180.0 || diff<-180.0) diff=-diff;
 	if (diff<0) diff=-9.0;
@@ -945,13 +826,13 @@ void video_pacman_view (void) {
 
 
     /* rotate to pacmans direction */
-    glRotatef(direction,0,1,0);
+    matrix_rotate(direction,0,1,0);
 
     /* move to pacmans position */
-    glTranslatef(playerx,playerheight,playery);
+    matrix_translate(playerx,playerheight,playery);
 
     /* correct plane */
-    glRotatef(-90,1,0,0);
+    matrix_rotate(-90,1,0,0);
 
 
 }
@@ -960,10 +841,8 @@ void video_pacman_view (void) {
 void video_draw_screen (void) {
 
   /* Clear the color and depth buffers. */
-  glClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-  /* We don't want to modify the projection matrix. */
-  glMatrixMode( GL_MODELVIEW );
-  glLoadIdentity( );
+  render_clear();
+  matrix_identity();
 
   /* setup view */
   if (display_mode >= FIRST_PERSON) {
@@ -978,12 +857,12 @@ void video_draw_screen (void) {
 
   /* draw 2D pacman display */
   if (display_mode != CLASSIC) {
-    glLoadIdentity();
-    glTranslatef(-1.40f,1.00f,0.5f);
-    glScalef(0.75f,0.75f,0.75f);
+    matrix_identity();
+    matrix_translate(-1.40f,1.00f,0.5f);
+    matrix_scale(0.75f,0.75f,0.75f);
   } else {
-    glTranslatef(-0.9,1.4,0.0);
-    glScalef(3.2,3.2,1.0);
+    matrix_translate(-0.9,1.4,0.0);
+    matrix_scale(3.2,3.2,1.0);
   }
   drawpacman2D();
 
@@ -1039,8 +918,7 @@ void video_save_snapshot(void)
             return;
     }
 
-    glReadPixels(0, 0, width, height,
-                 GL_RGBA, GL_UNSIGNED_BYTE, pixels);
+    render_read_pixels(width, height, pixels);
 
     for (i=0; i<height; i++)
             memcpy(((char *) temp->pixels) + temp->pitch * i, 

@@ -5,7 +5,6 @@ Requirements:
 - CMake 3.16 or newer
 - A C compiler (GCC, Clang, or MinGW-w64)
 - SDL3 development libraries
-- OpenGL development libraries
 
 Configure and build (Release by default):
 
@@ -28,23 +27,26 @@ Packaging (TGZ on Unix, ZIP on Windows):
 
 Platform Notes
 --------------
-- Linux (Fedora/RHEL): install cmake, gcc, SDL3-devel, and
-  mesa-libGL-devel.
-- Linux (Debian/Ubuntu): install cmake, build-essential, libsdl3-dev, and
-  libgl1-mesa-dev. SDL3 needs Debian 13 / Ubuntu 25.04 or newer.
+- Linux (Fedora/RHEL): install cmake, gcc, and SDL3-devel.
+- Linux (Debian/Ubuntu): install cmake, build-essential, and libsdl3-dev.
+  SDL3 needs Debian 13 / Ubuntu 25.04 or newer.
 - macOS: install SDL3 and configure with CMake; builds a
   Pacifi3D.app bundle with src/macosx/pacifi3d.icns and Info.plist.
 - Windows (native MinGW): CMake automatically embeds src/win32/pacman.rc and
   builds a GUI executable.
+
+OpenGL
+------
+The game uses OpenGL 3.3, or OpenGL ES 3.0 (as found on Android) if that is
+not available. Set PACIFI3D_GLES=1 when running it to try OpenGL ES first:
+
+  PACIFI3D_GLES=1 ./build/pacifi3d
 
 Cross-Compiling for Windows from Fedora (MinGW-w64)
 ---------------------------------------------------
 Install the required Fedora packages:
 
   sudo dnf install mingw64-gcc mingw64-SDL3 mingw64-filesystem
-
-(mingw64-gcc pulls in mingw64-binutils, mingw64-headers, and mingw64-crt,
-which provide the opengl32 headers and import library.)
 
 Configure and build using the bundled toolchain file:
 
