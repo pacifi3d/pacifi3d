@@ -1,7 +1,7 @@
 Pacifi3D (C) 2005 Fosters
 =========================
 
-Unreleased: Pacifi3D 0.4.0
+2026-12-28: Pacifi3D 0.4.0
 - Fixed the sound glitches and uneven speed.
 - Much faster drawing on some systems.
 - Zipped ROMs, and checking of ROMs by CRC.
