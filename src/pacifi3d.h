@@ -21,11 +21,11 @@
 #define REFRESHTIME (1000/FPS)
 #define Z80_VBL_CYCLES (3072000/FPS)
 
-/*-- Version, date & time to display on startup ----------------------------*/
+/*-- Name & version to display on startup -----------------------------------*/
 #ifndef VERSION1
 #define VERSION1 "PACIFI3D"
 #endif
-#define VERSION2 "Compiled on: "__DATE__" "__TIME__
+#define VERSION2 "Version " PACIFI3D_VERSION
 
 /*-- functions -------------------------------------------------------------*/
 

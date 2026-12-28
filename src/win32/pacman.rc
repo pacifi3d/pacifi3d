@@ -11,3 +11,47 @@
  * Icons *
  *********/
 PACICON                ICON    DISCARDABLE     "pacman.ico"
+
+
+/***********
+ * Details *
+ ***********/
+#include <winver.h>
+#include "version.h"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     VERSION_NUMBERS
+PRODUCTVERSION  VERSION_NUMBERS
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+FILEFLAGS       0
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Pacifi3D"
+            VALUE "FileDescription",  "Pacifi3D"
+            VALUE "FileVersion",      VERSION_STRING
+            VALUE "InternalName",     "pacifi3d"
+            VALUE "LegalCopyright",   "(C) 2005 Fosters"
+            VALUE "OriginalFilename", "pacifi3d.exe"
+            VALUE "ProductName",      "Pacifi3D"
+            VALUE "ProductVersion",   VERSION_STRING
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
+
+
+/************
+ * Manifest *
+ ************/
+#ifdef __MINGW32__
+1 24 "pacifi3d.manifest"
+#endif
