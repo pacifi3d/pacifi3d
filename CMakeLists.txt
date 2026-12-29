@@ -197,7 +197,8 @@ install(FILES README.md WHATSNEW LICENSE DESTINATION .)
 # goes with every copy, at the same place as the README links to
 install(FILES src/jgz80/LICENSE DESTINATION src/jgz80)
 install(FILES
-    doc/screen1.jpg doc/screen2.jpg doc/screen3.jpg doc/screen4.jpg
+    doc/third-person.png doc/first-person.png doc/chase.png
+    doc/classic.png doc/night.png doc/neon.png
     DESTINATION doc
 )
 install(FILES roms/rom.txt DESTINATION roms)
