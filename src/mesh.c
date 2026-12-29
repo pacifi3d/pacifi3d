@@ -151,6 +151,56 @@ void mesh_sphere(float x, float y, float z, float radius, int slices, int stacks
 }
 
 
+/* at right angles to the slopes in both directions, false if there aren't two */
+static bool surface_normal(mesh_place place, float u, float v) {
+    const float step = 0.002f;
+    float a[3], b[3], c[3], d[3], n[3], length;
+    int i;
+
+    place(SDL_max(u - step, 0.0f), v, a);
+    place(SDL_min(u + step, 1.0f), v, b);
+    place(u, SDL_max(v - step, 0.0f), c);
+    place(u, SDL_min(v + step, 1.0f), d);
+    for (i=0; i<3; i++) {
+        a[i] = b[i] - a[i];
+        c[i] = d[i] - c[i];
+    }
+    n[0] = a[1]*c[2] - a[2]*c[1];
+    n[1] = a[2]*c[0] - a[0]*c[2];
+    n[2] = a[0]*c[1] - a[1]*c[0];
+    length = sqrtf(n[0]*n[0] + n[1]*n[1] + n[2]*n[2]);
+    if (length < 1e-7f) return false;
+    mesh_normal3f(n[0]/length, n[1]/length, n[2]/length);
+    return true;
+}
+
+
+static void surface_vertex(mesh_place place, float u, float v) {
+    float p[3];
+
+    /* where it comes to a point, use the slope just beside it */
+    if (!surface_normal(place, u, v) &&
+        !surface_normal(place, u, v < 0.5f ? v + 0.01f : v - 0.01f)) {
+        mesh_normal3f(0.0f, 0.0f, 1.0f);
+    }
+    place(u, v, p);
+    mesh_vertex3fv(p);
+}
+
+
+void mesh_surface(mesh_place place, int across, int down) {
+    int i, j;
+
+    for (j=0; j<down; j++) {
+        mesh_begin(MESH_QUAD_STRIP);
+        for (i=0; i<=across; i++) {
+            surface_vertex(place, (float)i / across, (float)j / down);
+            surface_vertex(place, (float)i / across, (float)(j+1) / down);
+        }
+    }
+}
+
+
 void mesh_upload(void) {
     render_upload(vertices, vertex_count, indices, index_count);
     free(vertices);

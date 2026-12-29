@@ -69,7 +69,7 @@ The view, lighting style, fullscreen and the tilt of the maze are remembered for
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`
 - **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
 
-To go straight to one of the cutscenes between levels, start with `--cutscene 1`, `2` or `3`. The game carries on from there afterwards.
+To go straight to one of the cutscenes between levels, start with `--cutscene 1`, `2` or `3`. The game carries on from there afterwards. Cutscenes and title screens are always shown in third person or classic view.
 
 ## Building
 
@@ -131,7 +131,7 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 
 ## To Do
 
-- [ ] Pupils on the ghost eyes
+- [x] Pupils on the ghost eyes
 - [ ] Face on the scared ghost
 - [x] The big Pac-Man on cutscenes
 - [ ] 3D fruit models

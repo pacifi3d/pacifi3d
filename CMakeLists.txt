@@ -67,6 +67,7 @@ set(PACIFI3D_SOURCES
     src/settings.c
     src/sound.c
     src/streams.c
+    src/torn.c
     src/video.c
     src/video3d.c
     src/zip.c

@@ -345,6 +345,19 @@ void init_pacman_3d_objs(void) {
     if (IS_BIG_PACMAN(i)) spriteptr[i]=draw_big_pacman;
   }
 
+  for(i=0; i<256; i++) {
+    if (IS_NAIL(i)) tileptr[i]=draw_nail;
+  }
+
+  spriteptr[8]=draw_patched_ghost;
+  spriteptr[9]=draw_patched_ghost;
+  spriteptr[10]=draw_bare_ghost;
+  spriteptr[11]=draw_bare_ghost;
+  spriteptr[12]=draw_dragged_sheet;
+  spriteptr[13]=draw_dragged_sheet;
+  spriteptr[50]=draw_torn_ghost;  /* looks up */
+  spriteptr[51]=draw_torn_ghost;  /* looks at the tear */
+
   spriteptr[28]=draw_scared_ghost;/* scared ghost 1 */
   spriteptr[29]=draw_scared_ghost;/* scared ghost 2 */
 
@@ -387,6 +400,7 @@ void init_pacman_3d_objs(void) {
   calc_extruded_sprites2();
   construct_pacman();
   construct_ghost();
+  construct_torn_ghost();
   init_pill();
   init_powerpill();
   init_floor();
