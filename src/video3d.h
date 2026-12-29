@@ -31,6 +31,7 @@ int construct_pacman (void);
 /* drawing functs */
 void draw_3d_tile (int tile, int color);
 void draw_3d_sprite (int sprite, int color);
+void draw_floor (void);
 
 void draw_ghost (int sprite, int color);
 void draw_scared_ghost (int sprite, int color);

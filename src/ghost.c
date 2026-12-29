@@ -73,8 +73,8 @@ int construct_ghost (void) {
 
     /* top of hemisphere */
     mesh_begin(MESH_TRIANGLE_FAN);
-    mesh_normal3f(0,1.0,0);
-    mesh_vertex3f(0,RADIUS,0);
+    mesh_normal3f(0,0,1.0);
+    mesh_vertex3f(0,0,RADIUS);
     for(i=SLICES-1; i>=0; i--) {
         mesh_normal3fv(headnormals[i][STACKS-1]);
         mesh_vertex3fv(head[i][STACKS-1]);

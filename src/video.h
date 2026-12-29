@@ -23,6 +23,7 @@ void video_setup(void);
 void video_resize( int width, int height );
 void video_fullscreen_toggle(void);
 void video_mode_toggle(void);
+void video_style_toggle(void);
 void video_mouse_rot(float xrel, float yrel);
 void video_inc_tile(void);
 void video_dec_tile(void);

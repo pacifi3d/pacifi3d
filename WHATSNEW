@@ -3,6 +3,8 @@ Pacifi3D (C) 2005 Fosters
 
 Unreleased:
 - New drawing code, which is faster. It needs OpenGL 3.3 or OpenGL ES 3.0.
+- Lighting. Press F4 to change between shaded, shiny, night,
+  neon and flat.
 
 
 2026-12-28: Pacifi3D 0.4.1

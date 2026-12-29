@@ -1,6 +1,6 @@
 # Pacifi3D
 
-Pacifi3D is a proof-of-concept Pac-Man emulator originally written in 2004/2005 using SDL 1.2 and OpenGL. It replaces the original 2D Pac-Man sprites and tiles with 3D-rendered OpenGL graphics, allowing you to switch between third-person, first-person, chase, and classic views.
+Pacifi3D is a proof-of-concept Pac-Man emulator that replaces the original 2D Pac-Man sprites and tiles with 3D-rendered OpenGL graphics, allowing you to switch between third-person, first-person, chase, and classic views.
 
 | Third Person View | First Person View |
 | :---: | :---: |
@@ -56,6 +56,7 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 | `F1` | Cycle between camera views |
 | `F2` | Reset Pac-Man |
 | `F3` | Toggle sound |
+| `F4` | Cycle between lighting styles: shaded, shiny, night, neon, and flat as in 2005 |
 | `F11` | Toggle fullscreen |
 | `F12` | Save numbered screen capture (`snapXXXX.bmp`) |
 | `Escape` | Quit |
