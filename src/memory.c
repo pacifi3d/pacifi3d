@@ -8,10 +8,6 @@
 #include	"pacifi3d.h"
 #include        "jgz80/z80.h"
 
-/* includes for sound */
-#include        "driver.h"
-#include        "namco.h"
-
 //-- Variables --------------------------------------------------------------
 Uint8		memory[0x10000];
 Uint8           soundprom[0x200];
@@ -70,7 +66,6 @@ void memory_init(void)
     
     /* sound hardware */
     writemem[0x5001]=sound_enable_w;
-    pengo_soundregs=&memory[0x5040];
     for(i=0x5040; i<=0x505f; i++) {
         writemem[i]=sound_w;
     }
@@ -113,12 +108,12 @@ void colorram_w (int Addr, Uint8 Value) {
 }
 
 void sound_enable_w (int Addr,Uint8 Value) {
-    pengo_sound_enable_w(Addr,Value);
+    sound_enable(Value & 1);
 }
 
 void sound_w (int Addr,Uint8 Value) {
     Addr = (Addr - 0x5040) & 0x1f;
-    pengo_sound_w(Addr, Value);
+    sound_register(Addr, Value);
 }
 
 

@@ -1,10 +1,10 @@
 
 
-#include "driver.h"
-#include "streams.h"
+#include "pacifi3d.h"
+#include "wsg.h"
 
 #define BUFFERSIZE 8192            /* in samples */
-#define FREQUENCY 48000
+#define FREQUENCY WSG_RATE
 #define SAMPLES 1024
 #define TARGET_FILL (SAMPLES*5/2)  /* samples to keep queued, about 53ms */
 #define MAXFRAMETIME 50            /* ms */
@@ -20,25 +20,12 @@ static int snd_primed = 0;
 static int last_sample = 0;
 
 
-/* pacman namco interface */
-static struct namco_interface namco_interface =
-{
-	3072000/32,	/* sample rate */
-	3,		/* number of voices */
-	100,		/* playback volume */
-	REGION_SOUND1,	/* memory region */
-	0		/* not stereo */
-};
+/* The game changes the sound at any point in a frame, so samples are made up to
+ * that point before each change, and queued when the frame is complete */
+static Sint16 frame[BUFFERSIZE];
+static int frame_length = 0;       /* samples to make this frame */
+static int frame_made = 0;
 
-
-static struct MachineSound pacman_machine_sound =
-{
-	NAMCO,
-	&namco_interface,
-	"namco"
-};
-
-int snd_err=1;
 
 /* Callback for sound (runs on the audio thread) */
 static void SDLCALL _snd_callback(void* unused, SDL_AudioStream *stream, int needed, int total)
@@ -70,7 +57,7 @@ static void SDLCALL _snd_callback(void* unused, SDL_AudioStream *stream, int nee
 
 
 /* queue samples for playing */
-void sound_write(const Sint16 *data, int count) {
+static void sound_write(const Sint16 *data, int count) {
   int i;
 
   if (snd_stream == NULL) return;
@@ -90,7 +77,7 @@ void sound_write(const Sint16 *data, int count) {
  * The sound card's clock and our frame rate never match exactly, so follow
  * the measured frame time and nudge the buffer towards TARGET_FILL. This does
  * not alter the pitch as samples are always generated at FREQUENCY. */
-int sound_frame_length(void) {
+static int sound_frame_length(void) {
   static float frame_time = REFRESHTIME;   /* smoothed, in ms */
   static Uint64 last_time = 0;
   Uint64 now = SDL_GetTicksNS();
@@ -111,7 +98,7 @@ int sound_frame_length(void) {
   SDL_UnlockAudioStream(snd_stream);
 
   count = (int)(frame_time * FREQUENCY / 1000.0f) + (TARGET_FILL - fill) / 16;
-  return count < 1 ? 1 : count;
+  return SDL_clamp(count, 1, BUFFERSIZE);
 }
 
 
@@ -132,9 +119,9 @@ void sound_init(void) {
   }
 
   /* start sound hardware */
-  streams_sh_start();
-  namco_sh_start(&pacman_machine_sound);
-  
+  wsg_init(soundprom);
+  frame_length = sound_frame_length();
+
   /* start soundcard */
   if (snd_stream != NULL) SDL_ResumeAudioStreamDevice(snd_stream);
 }
@@ -149,12 +136,35 @@ void sound_stop(void) {
   /* also closes the device */
   SDL_DestroyAudioStream(snd_stream);
   snd_stream = NULL;
-  namco_sh_stop();
-  streams_sh_stop();
 }
 
 
+/* make samples until there are this many in the frame */
+static void make_samples(int until) {
+  if (until > frame_made) {
+    wsg_generate(frame + frame_made, until - frame_made);
+    frame_made = until;
+  }
+}
+
+
+void sound_enable(bool on) {
+  make_samples((int)(amount_frame_complete() * frame_length));
+  wsg_enable(on);
+}
+
+
+void sound_register(int reg, Uint8 value) {
+  make_samples((int)(amount_frame_complete() * frame_length));
+  wsg_write(reg, value);
+}
+
+
+/* at the end of each frame */
 void sound_update(void) {
-  streams_sh_update();
-}
+  make_samples(frame_length);
+  sound_write(frame, frame_length);
 
+  frame_made = 0;
+  frame_length = sound_frame_length();
+}

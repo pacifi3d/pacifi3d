@@ -37,7 +37,11 @@ void sound_init(void);
 void sound_stop(void);
 void sound_update(void);
 void sound_toggle(void);
-void sound_write(const Sint16 *data, int count);
-int sound_frame_length(void);
+/* for the game to change the sound chip */
+void sound_enable(bool on);
+void sound_register(int reg, Uint8 value);
+
+/* how far through the current frame the Z80 is, from 0.0 to 1.0 */
+float amount_frame_complete(void);
 
 #endif /* PACIFI3D_H */

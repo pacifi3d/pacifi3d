@@ -131,7 +131,6 @@ void set_interrupt_vector(int vector)
 }
 
 
-/* how far through the current frame the Z80 is, from 0.0 to 1.0 */
 float amount_frame_complete(void) {
    float amount = (float)frame_cycles / Z80_VBL_CYCLES;
 

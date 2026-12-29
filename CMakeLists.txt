@@ -59,7 +59,6 @@ set(PACIFI3D_SOURCES
     src/matrix.c
     src/memory.c
     src/mesh.c
-    src/namco.c
     src/options.c
     src/pacifi3d.c
     src/pacman.c
@@ -67,10 +66,10 @@ set(PACIFI3D_SOURCES
     src/rom.c
     src/settings.c
     src/sound.c
-    src/streams.c
     src/torn.c
     src/video.c
     src/video3d.c
+    src/wsg.c
     src/zip.c
     src/jgz80/z80.c      # https://github.com/carmiker/jgz80 at 15762e3, unchanged
     "${ICON_HEADER}"
