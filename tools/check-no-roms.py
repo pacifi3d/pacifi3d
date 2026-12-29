@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2005-2026 Fosters
 """Fail if any Pac-Man ROMs are about to be distributed.
 
 Usage: check-no-roms.py <file, archive or directory>...

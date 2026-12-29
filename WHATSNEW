@@ -2,6 +2,7 @@ Pacifi3D (C) 2005 Fosters
 =========================
 
 Unreleased:
+- Now free software, under the GNU GPL version 2 or later.
 - New drawing code, which is faster. It needs OpenGL 3.3 or OpenGL ES 3.0.
 - Lighting. Press F4 to change between shaded, shiny, night,
   neon and flat.

@@ -193,7 +193,7 @@ if(WIN32 AND WIN32_RUNTIME_DLLS)
     install(FILES ${WIN32_RUNTIME_DLLS} DESTINATION .)
 endif()
 
-install(FILES README.md WHATSNEW DESTINATION .)
+install(FILES README.md WHATSNEW LICENSE DESTINATION .)
 # goes with every copy, at the same place as the README links to
 install(FILES src/jgz80/LICENSE DESTINATION src/jgz80)
 install(FILES

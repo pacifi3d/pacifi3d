@@ -140,6 +140,16 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 - [x] Zipped ROM support
 - [x] CRC ROM checking
 
+## License
+
+Copyright (C) 2005-2026 Fosters
+
+Pacifi3D is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](LICENSE) as published by the Free Software Foundation, either version 2 of the License, or (at your option) any later version. It comes without any warranty. The source code is at <https://github.com/pacifi3d/pacifi3d>.
+
+jgz80 and puff, in `src/jgz80` and `src/puff`, keep their own licenses, which are compatible with it.
+
+This doesn't cover Pac-Man itself. Its name, characters and ROMs belong to Bandai Namco Entertainment, who have nothing to do with this project. Versions up to 0.4.1 are not under this license either, as they contain code from others which had its own terms.
+
 ## Credits
 
 - **Pacifi3D** — Fosters (c) 2005

@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+   Copyright (C) 2005-2026 Fosters */
+
 #ifndef _VIDEO3D_
 #define _VIDEO3D_
 

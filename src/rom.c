@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+   Copyright (C) 2005-2026 Fosters */
+
 /*
  * should be able to load and play most versions of pacman.
  * however pacifi3d only works well if the game sticks to the original 

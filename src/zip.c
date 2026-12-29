@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+   Copyright (C) 2005-2026 Fosters */
+
 /*
  * CRC-32 and a small ZIP reader. Files are decompressed by puff, from zlib.
  */
