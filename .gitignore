@@ -7,3 +7,5 @@ pacifi3d
 obj/
 roms/**
 !roms/rom.txt
+snap[0-9]*.png
+snap[0-9]*.bmp
