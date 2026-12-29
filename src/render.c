@@ -607,6 +607,15 @@ void render_lamp(float x, float y, float z, float r, float g, float b) {
 }
 
 
+float render_viewer_angle(void) {
+    const float *m = matrix_current()->m;
+    float x = -m[12], y = -m[13], z = 2.5f - m[14];      /* to the viewer */
+
+    /* back through the rotation, scale does not change the angle */
+    return atan2f(m[4]*x + m[5]*y + m[6]*z, m[0]*x + m[1]*y + m[2]*z) * 180.0f / M_PI;
+}
+
+
 void render_triangles(int first_index, int index_count) {
     matrix m;
 

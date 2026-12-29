@@ -63,6 +63,8 @@ void render_material(render_material_type material);
 
 /* draws using the current matrix, color and material */
 void render_triangles(int first_index, int index_count);
+/* which way the viewer is from what is being drawn, in degrees around it */
+float render_viewer_angle(void);
 /* draws a flat RGBX picture from 0,0 to w,-h, using the current matrix */
 void render_picture(const void *pixels, int pixel_w, int pixel_h, float w, float h);
 
