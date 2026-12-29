@@ -21,13 +21,13 @@
 /* width = 224, height= 288*/
 #define SCREENWIDTH (28*8)
 #define SCREENHEIGHT (36*8)
-#define SCREENRATIO (((float)SCREENWIDTH)/((float)SCREENHEIGHT))
 
 /* size of the 2D screen when drawn */
 #define PICTUREWIDTH 0.5625f
 #define PICTUREHEIGHT 0.875f
 
 #define TOTAL_COLORS 0x80
+#define PACMAN_COLOR 9
 
 /*-- Imported Variables ------------------------------------------------------*/
 
@@ -55,7 +55,6 @@ SDL_Surface      *tile_layer;
 
 SDL_Rect         screenrect={0,0,SCREENWIDTH,SCREENHEIGHT};
 
-int flipscreen = 0;
 int display_mode=THIRD_PERSON;
 static int style=STYLE_SHADED;
 static bool fullscreen=false;
@@ -63,7 +62,7 @@ static float rotx=-50.0f;   /* tilt and turn of the maze */
 static float rotz=-25.0f;
 int snap_no=0;
 
-/* Dimensions of our window in pixels. */
+/* size of the window in pixels */
 static int width = 0;
 static int height = 0;
 
@@ -82,7 +81,6 @@ void    video_fullscreen_toggle(void);
 
 void    incframeskip(void);
 
-void    drawtile(int tile, int color, int flipx, int flipy, int x, int y);
 void    video_draw_screen(void);
 void    video_save_snapshot(void);
 void    video_setup(void);
@@ -136,10 +134,8 @@ int    video_init(void)
     float scale;
     int w = 800, h = 600;
 
-    /* First, initialize SDL's video subsystem. */
     if( !SDL_InitSubSystem( SDL_INIT_VIDEO ) ) {
-        /* Failed, exit. */
-        fprintf( stderr, "Video initialization failed: %s\n", SDL_GetError( ) );
+        fprintf( stderr, "Could not start video: %s\n", SDL_GetError( ) );
         exit( 1 );
     }
 
@@ -293,59 +289,44 @@ void video_style_toggle(void)
 
 
 /*----------------------------------------------------------------------------*/
-void palette_set_color(int i, int red, int green, int blue) {
-    colors[i][0]=((float)red)/255.0;
-    colors[i][1]=((float)green)/255.0;
-    colors[i][2]=((float)blue)/255.0;
-    
-    paldata[i]=SDL_MapSurfaceRGB(video_buffer,red,green,blue);
+/* Each color is made by resistors, which are switched on by bits of the PROM.
+ * The lower the resistance the brighter it gets. */
+static int brightness(int bits) {
+    static const float ohms[3] = {1000.0f, 470.0f, 220.0f};
+    float on = 0.0f, all = 0.0f;
+    int i;
+
+    for (i = 0; i < 3; i++) {
+        all += 1.0f / ohms[i];
+        if (bits & (1 << i)) on += 1.0f / ohms[i];
+    }
+    return (int)(255.0f * on / all + 0.5f);
 }
 
 
+/* The first PROM has 32 colors of which 16 are used, with bits BBGGGRRR. Blue
+ * doesn't have the weakest resistor. The second PROM chooses four of those
+ * colors for each of the color numbers used by tiles and sprites. */
 void    video_palette_init(void)
 {
-    /* palette calc */
-    int i;
-    Uint8 * color_prom=prom;
+    const Uint8 *choices = prom + 0x20;
+    int i, j;
 
-    for (i = 0;i < 0x10;i++)
-    {
-        int bit0,bit1,bit2,r,g,b;
+    for (i = 0; i < 0x10; i++) {
+        int rgb[3];
 
+        rgb[0] = brightness(prom[i] & 7);
+        rgb[1] = brightness((prom[i] >> 3) & 7);
+        rgb[2] = brightness((prom[i] >> 6) << 1);
 
-        /* red component */
-        bit0 = (*color_prom >> 0) & 0x01;
-        bit1 = (*color_prom >> 1) & 0x01;
-        bit2 = (*color_prom >> 2) & 0x01;
-        r = 0x21 * bit0 + 0x47 * bit1 + 0x97 * bit2;
-        /* green component */
-        bit0 = (*color_prom >> 3) & 0x01;
-        bit1 = (*color_prom >> 4) & 0x01;
-        bit2 = (*color_prom >> 5) & 0x01;
-        g = 0x21 * bit0 + 0x47 * bit1 + 0x97 * bit2;
-        /* blue component */
-        bit0 = 0;
-        bit1 = (*color_prom >> 6) & 0x01;
-        bit2 = (*color_prom >> 7) & 0x01;
-        b = 0x21 * bit0 + 0x47 * bit1 + 0x97 * bit2;
-
-        palette_set_color(i,r,g,b);
-        color_prom++;
+        for (j = 0; j < 3; j++) colors[i][j] = rgb[j] / 255.0f;
+        paldata[i] = SDL_MapSurfaceRGB(video_buffer, rgb[0], rgb[1], rgb[2]);
     }
 
-    color_prom += 0x10;
-    /* color_prom now points to the beginning of the lookup table */
-
-    /* character lookup table */
-    /* sprites use the same color lookup table as characters */
-    for (i = 0;i < TOTAL_COLORS;i++) {
-        colortable[i] = *(color_prom++) & 0x0f;
-	
-	paldata2[i]=paldata[colortable[i]];
-	
-        glcolors[i][0] = colors[colortable[i]][0];
-        glcolors[i][1] = colors[colortable[i]][1];
-        glcolors[i][2] = colors[colortable[i]][2];
+    for (i = 0; i < TOTAL_COLORS; i++) {
+        colortable[i] = choices[i] & 0x0f;
+        paldata2[i] = paldata[colortable[i]];
+        memcpy(glcolors[i], colors[colortable[i]], sizeof(glcolors[i]));
     }
 }
 
@@ -355,31 +336,28 @@ void    video_palette_init(void)
 /*---------------------------------------------------------------------------*/
 /* tiles */
 
-#if 0
-static struct GfxLayout tilelayout =
-{
-    8,8,    /* 8*8 characters */
-    256,    /* 256 characters */
-    2,  /* 2 bits per pixel */
-    { 0, 4 },   /* the two bitplanes for 4 pixels are packed into one byte */
-    { 8*8+0, 8*8+1, 8*8+2, 8*8+3, 0, 1, 2, 3 }, /* bits are packed in groups of four */
-    { 0*8, 1*8, 2*8, 3*8, 4*8, 5*8, 6*8, 7*8 },
-    16*8    /* every char takes 16 bytes */
-};
-#endif
+/* Graphics are stored in strips, 4 pixels high and 8 wide. Each byte has a
+ * column of 4 pixels, starting from the right of the strip. The lowest pixel
+ * has bit 0 for the first half of its color and bit 4 for the second.
+ *
+ * They are decoded with rows from the bottom and columns from the right. */
+static int strip_pixel(const Uint8 *strip, int up, int column) {
+    int bits = strip[column] >> up;
+
+    return (bits & 1) | ((bits >> 3) & 2);
+}
 
 
+/* two strips, with the bottom one first */
 void video_tile_init (void) {
-    int tile, x, y;
+    int tile, up, column;
 
-    for (tile=0;tile<256;tile++) {
-        for (y=0; y<8; y++) {
-            for (x=0; x<4; x++) {
-                tiles[tile][x][y]=((tilerom[(tile*16)+y]>>x)&0x01) |
-                                      ((tilerom[(tile*16)+y]>>(x+3))&0x02);
+    for (tile = 0; tile < 256; tile++) {
+        for (up = 0; up < 8; up++) {
+            const Uint8 *strip = tilerom + 16 * tile + 8 * (up / 4);
 
-                tiles[tile][x+4][y]=((tilerom[(tile*16)+y+8]>>x)&0x01) |
-                                      ((tilerom[(tile*16)+y+8]>>(x+3))&0x02);
+            for (column = 0; column < 8; column++) {
+                tiles[tile][up][column] = strip_pixel(strip, up % 4, column);
             }
         }
     }
@@ -387,11 +365,10 @@ void video_tile_init (void) {
 
 
 
-void drawtile(int tile, int color, int flipy, int flipx, int y, int x) {
+static void drawtile(int tile, int color, int x, int y) {
     Uint32 *pixels;
-    int i,j,ti;
+    int i,j;
 
-    x=SCREENWIDTH-x-8;
     color*=4;
 
     if(SDL_MUSTLOCK(tile_layer))
@@ -401,9 +378,8 @@ void drawtile(int tile, int color, int flipy, int flipx, int y, int x) {
     pixels+=(y*SCREENWIDTH) + x;
 
     for (i=0;i<8;i++) {
-	ti=flipy?i:(7-i);
         for (j=0;j<8;j++) {
-           pixels[j]=paldata2[color + tiles[tile][ti][flipx?j:(7-j)]];
+           pixels[j]=paldata2[color + tiles[tile][7-i][7-j]];
         }
         pixels+=SCREENWIDTH;
     }
@@ -510,8 +486,8 @@ static bool is_wall(int tile) {
 static bool has_maze(void) {
     int offs;
 
-    for (offs = 0; offs < videoram_size; offs++) {
-        if (is_wall(videoram[offs])) return true;
+    for (offs = 0; offs < TILE_PLACES; offs++) {
+        if (is_wall(tile_numbers[offs])) return true;
     }
     return false;
 }
@@ -529,12 +505,10 @@ static void choose_view(void) {
 }
 
 
-void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
+static void drawtile3d(int tile, int color, int x, int y) {
     if (view == CLASSIC) return;
     /* transparent tiles */
     if(tile==64 || tile>=252) return;
-
-    x=SCREENWIDTH-x-8;
 
     matrix_push();
 
@@ -558,52 +532,54 @@ void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
     y=-(y+4-(36*4));
     
     matrix_translate(x,y,0);
-    if (flipx) FLIPX;
-    if (flipy) FLIPY;
     draw_3d_tile(tile,color);
     matrix_pop();
 }
 
 
-#if 0
-static struct GfxLayout spritelayout =
-{
-    16,16,    /* 16*16 sprites */
-    64,    /* 64 sprites */
-    2,    /* 2 bits per pixel */
-    { 0, 4 },    /* the two bitplanes for 4 pixels are packed into one byte */
-    { 8*8, 8*8+1, 8*8+2, 8*8+3, 16*8+0, 16*8+1, 16*8+2, 16*8+3,
-            24*8+0, 24*8+1, 24*8+2, 24*8+3, 0, 1, 2, 3 },
-    { 0*8, 1*8, 2*8, 3*8, 4*8, 5*8, 6*8, 7*8,
-            32*8, 33*8, 34*8, 35*8, 36*8, 37*8, 38*8, 39*8 },
-    64*8    /* every sprite takes 64 bytes */
-};
-#endif
-
-
-
+/* The right half of each sprite is stored first. From the bottom, its strips
+ * are in the order 0, 3, 2, 1. */
 void video_sprite_init (void) {
-    int sprite, x, y, ty;
+    int sprite, up, column;
 
-    for (sprite=0;sprite<64;sprite++) {
-        for (y=0; y<16; y++) {
-            ty=y;
-            if(y>7) ty+=24;
-            for (x=0; x<4; x++) {
-                sprites[sprite][x][y]=((spriterom[(sprite*64)+ty]>>x)&0x01)|
-                                       ((spriterom[(sprite*64)+ty]>>(x+3))&0x02);
+    for (sprite = 0; sprite < 64; sprite++) {
+        for (up = 0; up < 16; up++) {
+            const Uint8 *strip = spriterom + 64 * sprite + 8 * ((4 - up / 4) % 4);
 
-                sprites[sprite][x+4][y]=((spriterom[(sprite*64)+ty+24]>>x)&0x01)|
-                                         ((spriterom[(sprite*64)+ty+24]>>(x+3))&0x02);
-
-                sprites[sprite][x+8][y]=((spriterom[(sprite*64)+ty+16]>>x)&0x01)|
-                                         ((spriterom[(sprite*64)+ty+16]>>(x+3))&0x02);
-
-                sprites[sprite][x+12][y]=((spriterom[(sprite*64)+ty+8]>>x)&0x01)|
-                                          ((spriterom[(sprite*64)+ty+8]>>(x+3))&0x02);
+            for (column = 0; column < 8; column++) {
+                sprites[sprite][up][column] = strip_pixel(strip, up % 4, column);
+                sprites[sprite][up][column + 8] = strip_pixel(strip + 32, up % 4, column);
             }
         }
     }
+}
+
+
+/* a sprite as it is on the screen, x and y are its top left */
+typedef struct {
+    int sprite;
+    int color;
+    int x, y;
+    bool flipx, flipy;
+} SpriteInfo;
+
+#define SPRITES 8
+
+/* Positions are measured from the bottom right. The first three sprites are
+ * shown a pixel further to the left than the rest. */
+static SpriteInfo sprite_info(int number) {
+    const Uint8 *shape = sprite_shapes + 2 * number;
+    const Uint8 *position = sprite_positions + 2 * number;
+    SpriteInfo s;
+
+    s.sprite = shape[0] >> 2;
+    s.flipx = (shape[0] & 2) != 0;
+    s.flipy = (shape[0] & 1) != 0;
+    s.color = shape[1] & 0x1f;
+    s.x = SCREENWIDTH + 15 - position[0];
+    s.y = SCREENHEIGHT - 16 - position[1];
+    if (number < 3) s.x--;
+    return s;
 }
 
 #define MINX 0*8
@@ -612,7 +588,7 @@ void video_sprite_init (void) {
 #define MAXY 34*8-1
 
 
-void drawsprite(int sprite, int color, int flipy, int flipx, int y, int x) {
+static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int y) {
     Uint32 *pixels;
 
     int pixel;
@@ -622,7 +598,6 @@ void drawsprite(int sprite, int color, int flipy, int flipx, int y, int x) {
 
     if (magictile>=0 && magictile < 64) sprite=magictile;
 
-    x=SCREENWIDTH-x-16;
     color*=4;
 
     /* clip */
@@ -655,19 +630,16 @@ void drawsprite(int sprite, int color, int flipy, int flipx, int y, int x) {
 }
 
 
-void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
+static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, int y) {
     if (view == CLASSIC) return;
 
     if (magictile>=0 && magictile < 64) sprite=magictile;
 
     /* disable pacman for 1st person view */
-    if (view == FIRST_PERSON && color == 9) return;
+    if (view == FIRST_PERSON && color == PACMAN_COLOR) return;
 
     if(color==0) return;
 
-    x=SCREENWIDTH-x-16;
-
-	
 	if ((x+16)<=0) return;
 	if (x>MAXX) return;
 	if (y>MAXY) return;
@@ -696,15 +668,13 @@ void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
 
 /* Pac-Man and the ghosts each carry a lamp of their own color */
 static void place_lamps(void) {
-    int offs;
+    int i;
     bool big_pacman = false;
 
     render_lamps_off();
-    for (offs = 0; offs < spriteram_size; offs += 2) {
-        int sprite = spriteram[offs] >> 2;
-        int color = 4 * (spriteram[offs + 1] & 0x1f);
-        int x = SCREENWIDTH - (spriteram_2[offs] - 31) - 16;
-        int y = 272 - spriteram_2[offs + 1];
+    for (i = 0; i < SPRITES; i++) {
+        SpriteInfo s = sprite_info(i);
+        int sprite = s.sprite, color = 4 * s.color, x = s.x, y = s.y;
         float dx = 0.0, dy = 0.0, z = 4.0;
         const float *rgb;
 
@@ -728,55 +698,38 @@ static void place_lamps(void) {
 
 
 /*----------------------------------------------------------------------------*/
+#define COLUMNS (SCREENWIDTH / 8)
+#define ROWS (SCREENHEIGHT / 8)
+
+/* Where a tile is in the video memory. The maze is stored in columns, from the
+ * right. The two rows above and below it are stored after and before it, also
+ * from the right. All have 32 places, so rows have two spare at each end. */
+static int tile_address(int column, int row) {
+    int from_right = COLUMNS - 1 - column + 2;
+
+    if (row < 2)         return 0x3c0 + 32 * row + from_right;
+    if (row >= ROWS - 2) return 32 * (row - (ROWS - 2)) + from_right;
+    return 32 * from_right + row - 2;
+}
+
+
 void video_emulate_video(void)
 {
-    int offs;
+    int column, row, i;
 
     big_pacman_done = false;
-    for (offs = videoram_size - 1; offs > 0; offs--)
-    {
-        int mx,my,sx,sy;
+    for (row = 0; row < ROWS; row++) {
+        for (column = 0; column < COLUMNS; column++) {
+            int address = tile_address(column, row);
+            int tile = tile_numbers[address];
+            int color = tile_colors[address] & 0x1f;
 
-        mx = offs % 32;
-        my = offs / 32;
-
-        if (my < 2)
-        {
-            if (mx < 2 || mx >= 30) continue; /* not visible */
-            sx = my + 34;
-            sy = mx - 2;
+            if (tile_changed[address]) {
+                tile_changed[address] = false;
+                drawtile(tile, color, column * 8, row * 8);
+            }
+            drawtile3d(tile, color, column * 8, row * 8);
         }
-        else if (my >= 30)
-        {
-            if (mx < 2 || mx >= 30) continue; /* not visible */
-            sx = my - 30;
-            sy = mx - 2;
-        }
-        else
-        {
-            sx = mx + 2;
-            sy = my - 2;
-        }
-
-        if (flipscreen)
-        {
-            sx = 35 - sx;
-            sy = 27 - sy;
-        }
-
-        if (dirtybuffer[offs]) {
-            dirtybuffer[offs]=0;
-            drawtile(videoram[offs],
-                 colorram[offs] & 0x1f,
-                 flipscreen, flipscreen,
-                 sx*8,sy*8);
-        }
-
-
-        drawtile3d(videoram[offs],
-                 colorram[offs] & 0x1f,
-                 flipscreen, flipscreen,
-                 sx*8,sy*8);
     }
 
     if (style == STYLE_NIGHT && maze_shown) draw_floor();
@@ -784,43 +737,12 @@ void video_emulate_video(void)
     /* copy tile layer onto video_buffer */
     SDL_BlitSurface(tile_layer,&screenrect,video_buffer,&screenrect);
 
-    /* Draw the sprites. Note that it is important to draw them exactly in this */
-    /* order, to have the correct priorities. */
-    for (offs = spriteram_size - 2;offs > 2*2;offs -= 2)
-    {
-        int sx,sy;
+    /* lower numbers go on top */
+    for (i = SPRITES - 1; i >= 0; i--) {
+        SpriteInfo s = sprite_info(i);
 
-        sx = 272 - spriteram_2[offs + 1];
-        sy = spriteram_2[offs] - 31;
-
-        drawsprite(spriteram[offs] >> 2,
-                spriteram[offs + 1] & 0x1f,
-                spriteram[offs] & 1,spriteram[offs] & 2,
-                sx,sy);
-
-        drawsprite3d(spriteram[offs] >> 2,
-                spriteram[offs + 1] & 0x1f,
-                spriteram[offs] & 1,spriteram[offs] & 2,
-                sx,sy);
-    }
-    /* In the Pac Man based games (NOT Pengo) the first two sprites must be offset */
-    /* one pixel to the left to get a more correct placement */
-    for (offs = 2*2;offs >= 0;offs -= 2)
-    {
-        int sx,sy;
-
-        sx = 272 - spriteram_2[offs + 1];
-        sy = spriteram_2[offs] - 31;
-
-        drawsprite(spriteram[offs] >> 2,
-                spriteram[offs + 1] & 0x1f,
-                spriteram[offs] & 1,spriteram[offs] & 2,
-                sx,sy + 1);
-
-        drawsprite3d(spriteram[offs] >> 2,
-                spriteram[offs + 1] & 0x1f,
-                spriteram[offs] & 1,spriteram[offs] & 2,
-                sx,sy + 1);
+        drawsprite(s.sprite, s.color, s.flipx, s.flipy, s.x, s.y);
+        drawsprite3d(s.sprite, s.color, s.flipx, s.flipy, s.x, s.y);
     }
 }
 
@@ -875,66 +797,25 @@ static float playery=0.0;
 static float direction=-90.0;
 static float playerheight=-8.0;
 void video_pacman_view (void) {
-    int offs;
-    int sprite = 0;
-    int flipx = 1;
-    int flipy = 1;
-    int color = 0;
-    int y = SCREENHEIGHT / 2;
-    int x = SCREENWIDTH / 2;
+    SpriteInfo pacman;
+    int i;
 
-    /* Draw the sprites. Note that it is important to draw them exactly in this */
-    /* order, to have the correct priorities. */
-    for (offs = spriteram_size - 2;offs > 2*2;offs -= 2)
-    {
-        int sx,sy;
-
-	color  = spriteram[offs + 1] & 0x1f;
-	if (color == 9) {
-	    sx = 272 - spriteram_2[offs + 1];
-            sy = spriteram_2[offs] - 31;
-	    sprite = spriteram[offs] >> 2;
-	    flipy  = spriteram[offs] & 1;
-	    flipx  = spriteram[offs] & 2;
-	    y = sx;
-	    x = sy;
-	    break;
-	}
-    }
-    /* In the Pac Man based games (NOT Pengo) the first two sprites must be offset */
-    /* one pixel to the left to get a more correct placement */
-    if (color != 9) {
-      for (offs = 2*2;offs >= 0;offs -= 2)
-      {
-          int sx,sy;
-	  color  = spriteram[offs + 1] & 0x1f;
-	  if (color == 9) {
-              sx = 272 - spriteram_2[offs + 1];
-              sy = spriteram_2[offs] - 31;
-
-              sprite = spriteram[offs] >> 2;
-
-	      flipy  = spriteram[offs] & 1;
-	      flipx  = spriteram[offs] & 2;
-	      y = sx;
-	      x = sy + 1;
-	      break;
-	  }
-      }
+    for (i = SPRITES - 1; i >= 0; i--) {
+        pacman = sprite_info(i);
+        if (pacman.color == PACMAN_COLOR) break;
     }
 
-    if (color == 9) {
-	x=SCREENWIDTH-x-16;
-	playerx=2.0f*((((float)(x+8))/((float)SCREENWIDTH))-0.5)*SCREENRATIO;
-	playery=-2.0f*((((float)(y+8))/((float)SCREENHEIGHT))-0.5)/SCREENRATIO;
+    /* stay where he was last if he isn't there */
+    if (i >= 0) {
+	int sprite = pacman.sprite;
 
-	playerx=(28*4)-x-8;
-	playery=(36*4)-y-8;
+	playerx=(28*4)-pacman.x-8;
+	playery=(36*4)-pacman.y-8;
 
 	/* face in pacmans directions (north) */
 	if(sprite<0x30) {
 	   if (sprite & 0x01) {
-	     if (flipy) {
+	     if (pacman.flipy) {
 	       /* north */
 	       direction=0;
 	       input_direction(NORTH);
@@ -944,7 +825,7 @@ void video_pacman_view (void) {
 	       input_direction(SOUTH);
 	     }
 	   } else {
-	     if (flipx) {
+	     if (pacman.flipx) {
 	       /* west */
 	       direction=270;
 	       input_direction(WEST);

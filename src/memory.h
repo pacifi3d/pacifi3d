@@ -10,17 +10,15 @@
 
 void memory_init(void);
 
-#define VIDEORAM_SIZE   0x400;
+#define TILE_PLACES     0x400
 
 extern Uint8		memory[0x10000];
 extern Uint8            soundprom[0x200];
-extern int              videoram_size;
-extern int              spriteram_size;
-extern Uint8            * videoram;
-extern Uint8            * colorram;
-extern Uint8		* spriteram;
-extern Uint8		* spriteram_2;
-extern Uint8            dirtybuffer[0x400];
+extern const Uint8 *const tile_numbers;
+extern const Uint8 *const tile_colors;
+extern const Uint8 *const sprite_shapes;
+extern const Uint8 *const sprite_positions;
+extern bool             tile_changed[TILE_PLACES];     /* since last drawn */
 
 /* give the Z80 its memory and ports */
 struct z80;
