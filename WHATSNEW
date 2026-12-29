@@ -5,6 +5,9 @@ Unreleased:
 - New drawing code, which is faster. It needs OpenGL 3.3 or OpenGL ES 3.0.
 - Lighting. Press F4 to change between shaded, shiny, night,
   neon and flat.
+- Remembers the view, lighting, fullscreen and tilt of the maze.
+- Alt+Enter and the maximize button also switch to fullscreen.
+- Escape leaves fullscreen, and no longer quits. Use Alt+F4 instead.
 
 
 2026-12-28: Pacifi3D 0.4.1

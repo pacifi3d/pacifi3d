@@ -163,7 +163,7 @@ INLINE void specialKey (SDL_Scancode key) {
         case SDL_SCANCODE_F5: video_inc_tile(); break;
         case SDL_SCANCODE_F6: video_dec_tile(); break;
         case SDL_SCANCODE_F12: video_save_snapshot(); break;
-        case SDL_SCANCODE_ESCAPE: exit(0); break;
+        case SDL_SCANCODE_ESCAPE: video_leave_fullscreen(); break;
         default:
             break;
     }
@@ -340,6 +340,7 @@ static bool dragging = false;
 /* While dragging the pointer is hidden and held in place, and SDL puts it back
  * where it was afterwards. If that isn't possible dragging still works. */
 static void mouseGrab (bool grab) {
+    if (dragging && !grab) video_save_settings();
     dragging = grab;
     SDL_SetWindowRelativeMouseMode(window, grab);
 }
@@ -357,7 +358,17 @@ void processEvents(void) {
     while(SDL_PollEvent(&event)) {
         switch(event.type) {
             case SDL_EVENT_KEY_DOWN:
-                if (!event.key.repeat) keyDown(event.key.scancode);
+                if (event.key.repeat) break;
+                if ((event.key.mod & SDL_KMOD_ALT) && event.key.scancode == SDL_SCANCODE_F4) {
+                    /* before F4 can change the lighting */
+                    exit(0);
+                } else if ((event.key.mod & SDL_KMOD_ALT) &&
+                    (event.key.scancode == SDL_SCANCODE_RETURN ||
+                     event.key.scancode == SDL_SCANCODE_KP_ENTER)) {
+                    video_fullscreen_toggle();
+                } else {
+                    keyDown(event.key.scancode);
+                }
                 break;
             case SDL_EVENT_KEY_UP: keyUp(event.key.scancode); break;
 
@@ -403,6 +414,8 @@ void processEvents(void) {
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                 video_resize(event.window.data1, event.window.data2);
                 break;
+
+            case SDL_EVENT_WINDOW_MAXIMIZED: video_maximized(); break;
 
             case SDL_EVENT_QUIT: exit(0); break;
 

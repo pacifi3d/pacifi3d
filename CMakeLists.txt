@@ -63,6 +63,7 @@ set(PACIFI3D_SOURCES
     src/pacman.c
     src/render.c
     src/rom.c
+    src/settings.c
     src/sound.c
     src/streams.c
     src/video.c

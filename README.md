@@ -57,10 +57,17 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 | `F2` | Reset Pac-Man |
 | `F3` | Toggle sound |
 | `F4` | Cycle between lighting styles: shaded, shiny, night, neon, and flat as in 2005 |
-| `F11` | Toggle fullscreen |
+| `F11` / `Alt`+`Enter` / Maximize button | Toggle fullscreen |
 | `F12` | Save numbered screen capture (`snapXXXX.bmp`) |
-| `Escape` | Quit |
+| `Escape` | Leave fullscreen |
+| `Alt`+`F4` / Close button | Quit |
 | Mouse click & drag | Tilt the maze in third-person view |
+
+The view, lighting style, fullscreen and the tilt of the maze are remembered for next time. To go back to how they were at first, delete `settings.txt`:
+
+- **Windows:** `%APPDATA%\Pacifi3D\settings.txt`
+- **Linux:** `~/.local/share/Pacifi3D/settings.txt`
+- **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
 
 ## Building
 
