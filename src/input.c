@@ -214,6 +214,12 @@ static void padKeys (Uint32 mask, bool down) {
 }
 
 
+/* player 1's start button */
+void input_start (bool down) {
+    padKeys(P1START, down);
+}
+
+
 /* The maze directions being pressed. Two held directions can mean the same one,
  * if Pac-Man turned after the first was pressed. */
 static Uint32 padTurned (const Pad *pad) {

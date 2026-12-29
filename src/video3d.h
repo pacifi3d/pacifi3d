@@ -36,6 +36,10 @@ void draw_floor (void);
 void draw_ghost (int sprite, int color);
 void draw_scared_ghost (int sprite, int color);
 void draw_pacman(int sprite, int color);
+
+/* the giant Pac-Man is made of four sprites, and is drawn whole for any of them */
+#define IS_BIG_PACMAN(sprite) ((sprite) >= 16 && (sprite) <= 27)
+void big_pacman_middle(int sprite, float *x, float *y);
 void draw_big_pacman(int sprite, int color);
 
 

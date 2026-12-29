@@ -69,6 +69,8 @@ The view, lighting style, fullscreen and the tilt of the maze are remembered for
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`
 - **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
 
+To go straight to one of the cutscenes between levels, start with `--cutscene 1`, `2` or `3`. The game carries on from there afterwards.
+
 ## Building
 
 Pacifi3D requires CMake (3.16+), a C compiler, and the SDL3 development libraries (e.g., `SDL3-devel` / `libsdl3-dev`). Running it needs a graphics driver with OpenGL 3.3 or OpenGL ES 3.0.
@@ -131,7 +133,7 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 
 - [ ] Pupils on the ghost eyes
 - [ ] Face on the scared ghost
-- [ ] The big Pac-Man on cutscenes
+- [x] The big Pac-Man on cutscenes
 - [ ] 3D fruit models
 - [x] Make controls rotate with Pac-Man in first-person view
 - [x] Fix sound glitches

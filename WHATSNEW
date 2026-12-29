@@ -8,6 +8,9 @@ Unreleased:
 - Remembers the view, lighting, fullscreen and tilt of the maze.
 - Alt+Enter and the maximize button also switch to fullscreen.
 - Escape leaves fullscreen, and no longer quits. Use Alt+F4 instead.
+- The giant Pac-Man in the first cutscene is now 3D.
+- Fixed the fruit at the bottom of the screen in later levels.
+- Start with --cutscene 1, 2 or 3 to see a cutscene.
 
 
 2026-12-28: Pacifi3D 0.4.1

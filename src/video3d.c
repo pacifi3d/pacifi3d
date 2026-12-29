@@ -341,6 +341,10 @@ void init_pacman_3d_objs(void) {
   tileptr[16]=pill;
   tileptr[20]=powerpill;
 
+  for(i=0; i<64; i++) {
+    if (IS_BIG_PACMAN(i)) spriteptr[i]=draw_big_pacman;
+  }
+
   spriteptr[28]=draw_scared_ghost;/* scared ghost 1 */
   spriteptr[29]=draw_scared_ghost;/* scared ghost 2 */
 

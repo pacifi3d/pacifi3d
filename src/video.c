@@ -440,7 +440,8 @@ void video_dec_tile(void) {
 
     93-95 = PTS (title screen)
 
-    160-163 apple
+    144-175 = fruit, four tiles each: cherry, strawberry, orange, bell,
+              apple, melon, Galaxian, key
 
     176-181 = ghosts on title screen
 
@@ -482,7 +483,7 @@ static char textlayer[256]={
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 112-127 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 128-143 */
     1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 144-159 */
-    1,1,1,1, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 160-175 */
+    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 160-175 */
     1,1,1,1, 1,1,0,0, 0,0,0,0, 0,0,0,0,            /* 176-191 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 192-207 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 208-223 */
@@ -491,6 +492,7 @@ static char textlayer[256]={
 };
 
 static int wall_count;   /* tiles of maze in this frame */
+static bool big_pacman_done;
 
 void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
     if (display_mode == CLASSIC) return;
@@ -637,6 +639,13 @@ void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
 	if (y>MAXY) return;
 	if ((y+16)<0) return;
 
+    /* Some of its sprites can be off the screen, so draw all of it with the
+     * first that isn't. In 1st person view we would be inside it. */
+    if (IS_BIG_PACMAN(sprite)) {
+        if (big_pacman_done || display_mode == FIRST_PERSON) return;
+        big_pacman_done = true;
+    }
+
     color*=4;
     x=x+8-(28*4);
     y=-(y+8-(36*4));
@@ -654,6 +663,7 @@ void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
 /* Pac-Man and the ghosts each carry a lamp of their own color */
 static void place_lamps(void) {
     int offs;
+    bool big_pacman = false;
 
     render_lamps_off();
     for (offs = 0; offs < spriteram_size; offs += 2) {
@@ -661,6 +671,7 @@ static void place_lamps(void) {
         int color = 4 * (spriteram[offs + 1] & 0x1f);
         int x = SCREENWIDTH - (spriteram_2[offs] - 31) - 16;
         int y = 272 - spriteram_2[offs + 1];
+        float dx = 0.0, dy = 0.0, z = 4.0;
         const float *rgb;
 
         if (color == 0 || x <= -16 || x > MAXX || y <= -16 || y > MAXY) continue;
@@ -668,10 +679,15 @@ static void place_lamps(void) {
             rgb = glcolors[color + 2];                      /* scared ghost */
         } else if ((sprite >= 32 && sprite <= 39) || (sprite >= 44 && sprite <= 62)) {
             rgb = glcolors[color + 3];
+        } else if (IS_BIG_PACMAN(sprite) && !big_pacman) {
+            rgb = glcolors[color + 1];
+            big_pacman_middle(sprite, &dx, &dy);
+            z = 12.0;
+            big_pacman = true;
         } else {
             continue;
         }
-        render_lamp(x + 8 - 28*4, -(y + 8 - 36*4), 4.0, rgb[0], rgb[1], rgb[2]);
+        render_lamp(x + 8 - 28*4 + dx, -(y + 8 - 36*4) + dy, z, rgb[0], rgb[1], rgb[2]);
     }
 }
 
@@ -682,6 +698,7 @@ void video_emulate_video(void)
     int offs;
 
     wall_count = 0;
+    big_pacman_done = false;
     for (offs = videoram_size - 1; offs > 0; offs--)
     {
         int mx,my,sx,sy;

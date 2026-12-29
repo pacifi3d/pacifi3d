@@ -16,6 +16,7 @@
 #include "z80/Z80.h"
 #include "icon.h"
 #include "rom.h"
+#include "cutscene.h"
 
 
 
@@ -39,10 +40,21 @@ void pacman_shutdown(void);
 int main(int argc, char* argv[])
 {
     SDL_Surface *icon_surface;
+    const char *game = "puckman";
+    int i;
 
     if (argc > 1 && !strcmp(argv[1], "--version")) {
         puts("Pacifi3D " PACIFI3D_VERSION);
         return 0;
+    }
+
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--cutscene")) {
+            game = argv[i];
+        } else if (++i == argc || !cutscene_choose(argv[i])) {
+            fputs("Use --cutscene 1, 2 or 3\n", stderr);
+            return 1;
+        }
     }
 
     /* Initialise SDL */
@@ -62,11 +74,7 @@ int main(int argc, char* argv[])
     memory_init();
 
     /* Load ROMS */
-    if (argc > 1) {
-        load_game(argv[1]);
-    } else {
-        load_game("puckman");
-    }
+    load_game(game);
 
     /* Video init */
     video_init();
@@ -174,6 +182,13 @@ static void throttle_speed(void)
 /* This procedure is called every Z80_VBL_CYCLES by the Z80 emulation */
 word LoopZ80(register Z80 *R)
 {
+    /* go as fast as possible to a chosen cutscene */
+    if (cutscene_skip()) {
+        processEvents();
+        next_frame = SDL_GetTicksNS();
+        return interrupt_vector;
+    }
+
     /* Call display routine */
     video_draw_screen();
 
