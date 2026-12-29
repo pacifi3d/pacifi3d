@@ -1,3 +1,6 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+   Copyright (C) 2005-2026 Fosters */
+
 /* bin2h */
 /* converts binary file into C header */
 /* 2005 Fosters */
