@@ -627,6 +627,7 @@ WRITE8_HANDLER( namco_15xx_w )
 
 	case 0x06:
 		voice->waveform_select = (data >> 4) & 7;
+		/* fall through */
 	case 0x04:
 	case 0x05:
 		/* the frequency has 20 bits */
@@ -703,6 +704,7 @@ static WRITE8_HANDLER( namcos1_sound_w )
 
 	case 0x01:
 		voice->waveform_select = (data >> 4) & 15;
+		/* fall through */
 	case 0x02:
 	case 0x03:
 		/* the frequency has 20 bits */
