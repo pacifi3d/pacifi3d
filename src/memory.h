@@ -21,7 +21,10 @@ extern Uint8            * colorram;
 extern Uint8		* spriteram;
 extern Uint8		* spriteram_2;
 extern Uint8            dirtybuffer[0x400];
-extern int		z80_cycles;
+
+/* give the Z80 its memory and ports */
+struct z80;
+void memory_connect(struct z80 *cpu);
 
 #endif /* MEMORY_H */
 

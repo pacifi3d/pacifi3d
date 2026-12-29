@@ -72,7 +72,7 @@ set(PACIFI3D_SOURCES
     src/video.c
     src/video3d.c
     src/zip.c
-    src/z80/Z80.c
+    src/jgz80/z80.c      # https://github.com/carmiker/jgz80 at 15762e3, unchanged
     "${ICON_HEADER}"
 )
 
@@ -105,7 +105,6 @@ endif()
 
 target_include_directories(pacifi3d PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/src"
-    "${CMAKE_CURRENT_SOURCE_DIR}/src/z80"
     "${GENERATED_DIR}"
 )
 
@@ -130,6 +129,9 @@ endif()
 if(MSVC)
     target_compile_definitions(pacifi3d PRIVATE
         _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+    # jgz80 needs these, which other compilers define. Windows is little endian
+    target_compile_definitions(pacifi3d PRIVATE
+        __ORDER_LITTLE_ENDIAN__=1234 __ORDER_BIG_ENDIAN__=4321 __BYTE_ORDER__=1234)
     # without conversions between number types, as for GCC and Clang
     target_compile_options(pacifi3d PRIVATE /W3 /wd4244 /wd4305)
     # No build time, so that the same code gives the same file
@@ -192,6 +194,8 @@ if(WIN32 AND WIN32_RUNTIME_DLLS)
 endif()
 
 install(FILES README.md WHATSNEW DESTINATION .)
+# goes with every copy, at the same place as the README links to
+install(FILES src/jgz80/LICENSE DESTINATION src/jgz80)
 install(FILES
     doc/screen1.jpg doc/screen2.jpg doc/screen3.jpg doc/screen4.jpg
     DESTINATION doc

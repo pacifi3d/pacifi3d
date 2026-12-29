@@ -13,7 +13,7 @@
 #include <string.h>
 
 #include "pacifi3d.h"
-#include "z80/Z80.h"
+#include "jgz80/z80.h"
 #include "icon.h"
 #include "rom.h"
 #include "cutscene.h"
@@ -22,7 +22,8 @@
 
 
 //-- Private variables -------------------------------------------------------
-static Z80 z80;
+static z80 cpu;
+static int frame_cycles = 0;      /* used so far in this frame */
 
 /* length of a frame in nanoseconds */
 #define FRAMETIME ((Uint64)(REFRESHTIME * SDL_NS_PER_MS))
@@ -30,11 +31,11 @@ static Z80 z80;
 #define MAXLAG SDL_MS_TO_NS(50)
 static Uint64 next_frame;
 
-static int interrupt_vector=INT_IRQ;
+static int interrupt_vector=0xff;
 
 //-- Function Prototypes -----------------------------------------------------
 void pacman_reset(void);
-void pacman_run(void);
+static void pacman_run(void);
 void pacman_shutdown(void);
 
 //----------------------------------------------------------------------------
@@ -91,9 +92,7 @@ int main(int argc, char* argv[])
     next_frame=SDL_GetTicksNS();
 
     /* Enter Z80 loop */
-    z80.IAutoReset=1;
-    z80.IPeriod=(int)(Z80_VBL_CYCLES);
-    RunZ80(&z80);
+    pacman_run();
 
     return 0;
 }
@@ -102,7 +101,8 @@ int main(int argc, char* argv[])
 //----------------------------------------------------------------------------
 void pacman_reset(void)
 {
-    ResetZ80(&z80);
+    z80_init(&cpu);
+    memory_connect(&cpu);
 }
 
 //----------------------------------------------------------------------------
@@ -133,16 +133,9 @@ void set_interrupt_vector(int vector)
 
 /* how far through the current frame the Z80 is, from 0.0 to 1.0 */
 float amount_frame_complete(void) {
-   int remaining = z80.ICount;
-   float amount;
+   float amount = (float)frame_cycles / Z80_VBL_CYCLES;
 
-   /* for one instruction after EI the real count is held in IBackup */
-   if (z80.IFF & IFF_EI) remaining += z80.IBackup - 1;
-
-   amount = (Z80_VBL_CYCLES - remaining) / Z80_VBL_CYCLES;
-   if (amount < 0.0f) return 0.0f;
-   if (amount > 1.0f) return 1.0f;
-   return amount;
+   return amount > 1.0f ? 1.0f : amount;
 }
 
 
@@ -164,15 +157,14 @@ static void throttle_speed(void)
 
 
 //----------------------------------------------------------------------------
-/* z80 loop */
-/* This procedure is called every Z80_VBL_CYCLES by the Z80 emulation */
-word LoopZ80(register Z80 *R)
+/* at the end of each frame of the Z80 */
+static void end_frame(void)
 {
     /* go as fast as possible to a chosen cutscene */
     if (cutscene_skip()) {
         processEvents();
         next_frame = SDL_GetTicksNS();
-        return interrupt_vector;
+        return;
     }
 
     /* Call display routine */
@@ -186,9 +178,23 @@ word LoopZ80(register Z80 *R)
 
     /* Speed Throttle */
     throttle_speed();
-    
-    /* raise IRQ */
-    return interrupt_vector;
 }
 
 
+/* z80 loop, only left by exit() */
+static void pacman_run(void)
+{
+    for (;;) {
+        while (frame_cycles < Z80_VBL_CYCLES) frame_cycles += z80_step(&cpu);
+
+        end_frame();
+        frame_cycles -= Z80_VBL_CYCLES;
+
+        /* Raise IRQ, which is taken after the next instruction, or the one
+         * after that if it was EI. It is lost if interrupts are off. */
+        z80_pulse_irq(&cpu, interrupt_vector);
+        frame_cycles += z80_step(&cpu);
+        if (cpu.iff1) frame_cycles += z80_step(&cpu);
+        z80_clr_irq(&cpu);
+    }
+}

@@ -19,7 +19,7 @@
 
 #define FPS 60.606060
 #define REFRESHTIME (1000/FPS)
-#define Z80_VBL_CYCLES (3072000/FPS)
+#define Z80_VBL_CYCLES ((int)(3072000/FPS))    /* in each frame */
 
 /*-- Name & version to display on startup -----------------------------------*/
 #ifndef VERSION1

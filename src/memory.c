@@ -6,7 +6,7 @@
 #include 	<stdio.h>
 #include 	<stdlib.h>
 #include	"pacifi3d.h"
-#include        "z80/Z80.h"
+#include        "jgz80/z80.h"
 
 /* includes for sound */
 #include        "driver.h"
@@ -22,24 +22,6 @@ Uint8         * videoram=&memory[0x4000];
 Uint8         * colorram=&memory[0x4400];
 Uint8	      * spriteram=&memory[0x4ff0];
 Uint8         * spriteram_2=&memory[0x5060];
-
-//-- Exported Functions -----------------------------------------------------
-
-/** RdZ80()/WrZ80() ******************************************/
-/** These functions are called when access to RAM occurs.   **/
-/** They allow to control memory access.                    **/
-/************************************ TO BE WRITTEN BY USER **/
-void WrZ80(register word Addr,register byte Value);
-byte RdZ80(register word Addr);
-
-/** InZ80()/OutZ80() *****************************************/
-/** Z80 emulation calls these functions to read/write from  **/
-/** I/O ports. There can be 65536 I/O ports, but only first **/
-/** 256 are usually used                                    **/
-/************************************ TO BE WRITTEN BY USER **/
-void OutZ80(register word Port,register byte Value);
-byte InZ80(register word Port);
-
 
 typedef Uint8 (*readhandler)(int Addr);
 typedef void (*writehandler)(int Addr,Uint8 Value);
@@ -140,33 +122,33 @@ void sound_w (int Addr,Uint8 Value) {
 }
 
 
-/* Memory */
-byte RdZ80(register word Addr) {
-     return (readmem[(int)Addr])((int)Addr);
+/* What the Z80 calls */
+static uint8_t cpu_read(void *unused, uint16_t addr) {
+    return readmem[addr](addr);
 }
 
-void WrZ80(register word Addr,register byte Value) {
-     (writemem[(int)Addr])((int)Addr,(Uint8)Value);
+static void cpu_write(void *unused, uint16_t addr, uint8_t value) {
+    writemem[addr](addr, value);
 }
 
+/* only the lower half of a port's address is used */
+static uint8_t cpu_in(z80 *cpu, uint16_t port) {
+    fprintf(stderr,"Unhandled port read address=0x%04x\n",port & 0xff);
+    return 0xff;
+}
 
-
-/* Port Functions */
-void OutZ80(register word Port,register byte Value) {
-    if (Port == 0) {
-        set_interrupt_vector(Value);
+static void cpu_out(z80 *cpu, uint16_t port, uint8_t value) {
+    port &= 0xff;
+    if (port == 0) {
+        set_interrupt_vector(value);
     } else {
-        fprintf(stderr,"Unhandled port write address=0x%04x data=0x%02x\n",Port,Value);
+        fprintf(stderr,"Unhandled port write address=0x%04x data=0x%02x\n",port,value);
     }
 }
 
-
-byte InZ80(register word Port) {
-     fprintf(stderr,"Unhandled port read address=0x%04x\n",Port);
-     return (byte)-1;
-}
-
-
-void PatchZ80(register Z80 *R) {
-    ;
+void memory_connect(z80 *cpu) {
+    cpu->read_byte = cpu_read;
+    cpu->write_byte = cpu_write;
+    cpu->port_in = cpu_in;
+    cpu->port_out = cpu_out;
 }
