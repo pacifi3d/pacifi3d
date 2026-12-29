@@ -132,7 +132,7 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 ## To Do
 
 - [x] Pupils on the ghost eyes
-- [ ] Face on the scared ghost
+- [x] Face on the scared ghost
 - [x] The big Pac-Man on cutscenes
 - [ ] 3D fruit models
 - [x] Make controls rotate with Pac-Man in first-person view

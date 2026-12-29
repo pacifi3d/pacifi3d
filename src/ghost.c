@@ -23,7 +23,7 @@
 
 enum {X, Y, Z};
 int ghost_head_model, ghost_skirt_model;
-static int eyes_model, pupils_model;
+static int eyes_model, pupils_model, face_model;
 
 static float head[SLICES][STACKS][3];
 static float headnormals[SLICES][STACKS][3];
@@ -66,6 +66,57 @@ int new_pupils (float turn, float tilt) {
     make_pupil(-1, turn, tilt);
     make_pupil( 1, turn, tilt);
     return model;
+}
+
+
+/* a point just off the surface of the ghost, across is measured along it */
+static void on_ghost (float across, float z, float off, float *p) {
+    float r = (z > 0.0 ? sqrt(RADIUS*RADIUS - z*z) : RADIUS) + off;
+
+    p[X] = r * cos(across / RADIUS);
+    p[Y] = r * sin(across / RADIUS);
+    p[Z] = z;
+}
+
+
+/* scared eyes are small and square */
+static float scared_side;
+
+static void place_scared_eye (float u, float v, float *p) {
+    float c = cos(2.0 * M_PI * u), s = sin(2.0 * M_PI * u);
+    float square = v / pow(pow(fabs(c), 5.0) + pow(fabs(s), 5.0), 0.2);
+
+    on_ghost(scared_side * 2.3 + 1.15 * square * c, 1.1 + 1.25 * square * s,
+             0.4 * (1.0 - pow(v, 6.0)), p);
+}
+
+
+/* and the mouth is a zigzag, down at both ends */
+static void mouth_line (float t, float *across, float *z) {
+    *across = 5.8 * (2.0 * t - 1.0);
+    *z = -3.9 - 1.1 * asin(0.97 * cos(6.0 * M_PI * t)) / (0.5 * M_PI);
+}
+
+static void place_scared_mouth (float u, float v, float *p) {
+    float a, z, a1, z1, a2, z2, length;
+    float turn = 2.0 * M_PI * u;
+    float thick = 0.55 * sqrt(1.0 - pow(2.0 * v - 1.0, 40.0));     /* close the ends */
+
+    mouth_line(v, &a, &z);
+    mouth_line(v - 0.004, &a1, &z1);
+    mouth_line(v + 0.004, &a2, &z2);
+    length = sqrt((a2-a1)*(a2-a1) + (z2-z1)*(z2-z1));
+    on_ghost(a - thick * cos(turn) * (z2-z1) / length,
+             z + thick * cos(turn) * (a2-a1) / length, thick * sin(turn), p);
+}
+
+static void make_face (void) {
+    face_model = mesh_new();
+    scared_side = -1.0;
+    mesh_surface(place_scared_eye, 48, 8);
+    scared_side = 1.0;
+    mesh_surface(place_scared_eye, 48, 8);
+    mesh_surface(place_scared_mouth, 12, 120);
 }
 
 
@@ -164,6 +215,7 @@ int construct_ghost (void) {
     
 
     pupils_model = new_pupils(0.0, 0.0);
+    make_face();
 
     rotate[32]=rotate[33]=0.0;   /* to right */
     rotate[34]=rotate[35]=90.0;  /* down */
@@ -202,14 +254,21 @@ void draw_ghost (int sprite, int color) {
 }
 
 
-/* like a ghost but the main body is in color 2 */
-/* also has a zigzag mouth and pointy eyes (not implemented) */
-/* maybe use texture ?  */
+/* like a ghost but the main body is in color 2, with a face in color 3. The
+ * original always shows its face, whichever way it goes, so turn it to the
+ * viewer */
 void draw_scared_ghost (int sprite, int color) {
     matrix_push();
     matrix_translate(0.0,0.0,GHOST_LIFT);
     COLORGL(2);
     mesh_draw(ghost_head_model);
+
+    matrix_push();
+    matrix_rotate(render_viewer_angle(),0.0,0.0,1.0);
+    COLORGL(3);
+    mesh_draw(face_model);
+    matrix_pop();
+
     COLORGL(2);
     if (sprite & 0x01) {
       matrix_rotate(360.0/16.0,0.0,0.0,1.0);

@@ -10,7 +10,7 @@ Unreleased:
 - Escape leaves fullscreen, and no longer quits. Use Alt+F4 instead.
 - All of the cutscenes are now 3D, with a giant Pac-Man, a torn and
   mended ghost, and what is under its sheet.
-- Pupils on the ghosts' eyes.
+- Pupils on the ghosts' eyes, and a face on scared ghosts.
 - Ghosts stand on the floor, level with Pac-Man.
 - First person and chase views change to third person when there is
   no maze, so that cutscenes can be seen.
