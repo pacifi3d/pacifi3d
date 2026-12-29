@@ -1,6 +1,5 @@
 
 #include <SDL3/SDL.h>
-#include <SDL3/SDL_opengl.h>
 #include <string.h>
 
 #include "video3d.h"
@@ -18,13 +17,13 @@ typedef void (*draw_gl_obj)(int num, int color);
 draw_gl_obj tileptr[256];
 draw_gl_obj spriteptr[64];
 
-static GLuint pill_list;
-static GLuint powerpill_list;
+static int pill_model;
+static int powerpill_model;
 
-/* each tile is extruded to to four display lists */
+/* each tile is extruded to four models */
 /* one for each colour */
-static GLuint extrudedtiles; /* 256 tiles * 4 colors */
-static GLuint extrudedsprites; /* 64 sprites * 4 colors */
+static int extrudedtiles[256][4];
+static int extrudedsprites[64][4];
 
 
 
@@ -34,29 +33,23 @@ void blank(int tile, int color) {
 
 
 static void init_pill(void) {
-    pill_list=glGenLists(1);
-    glNewList(pill_list, GL_COMPILE);
+    pill_model=mesh_new();
     mesh_sphere(0.0,0.0,0.0,1.0,SLICES,STACKS);
-    mesh_flush();
-    glEndList();
 }
 
 static void init_powerpill(void) {
-    powerpill_list=glGenLists(1);
-    glNewList(powerpill_list, GL_COMPILE);
+    powerpill_model=mesh_new();
     mesh_sphere(0.0,0.0,0.0,4.0,SLICES,STACKS);
-    mesh_flush();
-    glEndList();
 }
 
 void pill(int tile, int color) {
   COLORGL(1);
-  glCallList(pill_list);
+  mesh_draw(pill_model);
 }
 
 void powerpill(int tile, int color) {
   COLORGL(1);
-  glCallList(powerpill_list);
+  mesh_draw(powerpill_model);
 }
 
 void draw_box(int fromX, int toX, int atY, int radius) {
@@ -69,7 +62,7 @@ void draw_box(int fromX, int toX, int atY, int radius) {
     z1 = -0.5;
     z2 = 0.5;
 
-    mesh_begin(GL_QUADS);
+    mesh_begin(MESH_QUADS);
     /* top */
     mesh_normal3f(0.0,0.0,1.0);
     mesh_vertex3f(x1,y1,z2);
@@ -86,7 +79,7 @@ void draw_box(int fromX, int toX, int atY, int radius) {
     mesh_vertex3f(x1,y2,z1);
     
     /* sides */
-    mesh_begin(GL_QUAD_STRIP);
+    mesh_begin(MESH_QUAD_STRIP);
     
     mesh_vertex3f(x1,y1,z1);
     mesh_vertex3f(x1,y1,z2);
@@ -106,15 +99,13 @@ void draw_box(int fromX, int toX, int atY, int radius) {
 }
 
 
-/* iterate over tiles and generate a display list for each color */
+/* iterate over tiles and generate a model for each color */
 void calc_extruded_tiles (void) {
     int tile, x, y, color, from;
 
-    extrudedtiles=glGenLists(256*4);
-
     for (tile=0; tile<256; tile++) {
         for (color=0;color<4; color++) {
-            glNewList(extrudedtiles+(4*tile)+color, GL_COMPILE);
+            extrudedtiles[tile][color]=mesh_new();
             for (y=0; y<8; y++) {
                 from = -1;
                 for (x=0; x<8; x++) {
@@ -136,8 +127,6 @@ void calc_extruded_tiles (void) {
                     draw_box(from,8,y,4);
                 }
             }
-            mesh_flush();
-            glEndList();
         }
     }
 }
@@ -151,7 +140,7 @@ void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
     z1 = -0.5;
     z2 = 0.5;
 
-    mesh_begin(GL_QUADS);
+    mesh_begin(MESH_QUADS);
     /* top */
     mesh_normal3f(0.0,0.0,1.0);
     mesh_vertex3f(x1,y1,z2);
@@ -168,7 +157,7 @@ void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
     mesh_vertex3f(x1,y2,z1);
     
     /* sides */
-    mesh_begin(GL_QUAD_STRIP);
+    mesh_begin(MESH_QUAD_STRIP);
     
     mesh_vertex3f(x1,y1,z1);
     mesh_vertex3f(x1,y1,z2);
@@ -189,17 +178,15 @@ void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
 
 
 
-/* iterate over tiles and generate a display list for each color */
+/* iterate over tiles and generate a model for each color */
 void calc_extruded_tiles2 (void) {
     int tile, x1, y1, x2, y2, color;
     Uint8 t[8][8];
 
-    extrudedtiles=glGenLists(256*4);
-
     for (tile=0; tile<256; tile++) {
         for (color=0;color<4; color++) {
             memcpy(t,tiles[tile],sizeof(t));
-            glNewList(extrudedtiles+(4*tile)+color, GL_COMPILE);
+            extrudedtiles[tile][color]=mesh_new();
             for (y1=0; y1<8; y1++) {
                 x1 = -1;
                 for (x2=0; x2<9; x2++) {
@@ -224,8 +211,6 @@ void calc_extruded_tiles2 (void) {
                     }
                 }
             }
-            mesh_flush();
-            glEndList();
         }
     }
 }
@@ -233,10 +218,9 @@ void calc_extruded_tiles2 (void) {
 void calc_extruded_sprites (void) {
     int sprite, x, y, color, from;
 
-    extrudedsprites=glGenLists(64*4);
     for (sprite=0; sprite<64; sprite++) {
         for (color=0;color<4; color++) {
-            glNewList(extrudedsprites+(sprite*4)+color, GL_COMPILE);
+            extrudedsprites[sprite][color]=mesh_new();
             for (y=0; y<16; y++) {
                 from = -1;
                 for (x=0; x<16; x++) {
@@ -258,8 +242,6 @@ void calc_extruded_sprites (void) {
                     draw_box(from,16,y,8);
                 }
             }
-            mesh_flush();
-            glEndList();
         }
     }
 }
@@ -268,12 +250,10 @@ void calc_extruded_sprites2 (void) {
     int sprite, x1, y1, x2, y2, color;
     Uint8 s[16][16];
 
-    extrudedsprites=glGenLists(64*4);
-
     for (sprite=0; sprite<64; sprite++) {
         for (color=0;color<4; color++) {
             memcpy(s,sprites[sprite],sizeof(s));
-            glNewList(extrudedsprites+(4*sprite)+color, GL_COMPILE);
+            extrudedsprites[sprite][color]=mesh_new();
             for (y1=0; y1<16; y1++) {
                 x1 = -1;
                 for (x2=0; x2<17; x2++) {
@@ -298,8 +278,6 @@ void calc_extruded_sprites2 (void) {
                     }
                 }
             }
-            mesh_flush();
-            glEndList();
         }
     }
 }
@@ -309,42 +287,40 @@ void calc_extruded_sprites2 (void) {
 /* draw the extruded tile */
 /* black is transparent */
 void draw_extruded_tile (int tile, int color) {
-    GLuint tilelists=extrudedtiles+(4*tile);
     if (paldata2[color+0] != 0) {
         COLORGL(0);
-        glCallList(tilelists+0);
+        mesh_draw(extrudedtiles[tile][0]);
     }
     if (paldata2[color+1] != 0) {
         COLORGL(1);
-        glCallList(tilelists+1);
+        mesh_draw(extrudedtiles[tile][1]);
     }
     if (paldata2[color+2] != 0) {
         COLORGL(2);
-        glCallList(tilelists+2);
+        mesh_draw(extrudedtiles[tile][2]);
     }
     if (paldata2[color+3] != 0) {
         COLORGL(3);
-        glCallList(tilelists+3);
+        mesh_draw(extrudedtiles[tile][3]);
     }
 }
 
 void draw_extruded_sprite (int sprite, int color) {
-    int spritelists=extrudedsprites+(4*sprite);
     if (colortable[color+0] != 0) {
         COLORGL(0);
-        glCallList(spritelists+0);
+        mesh_draw(extrudedsprites[sprite][0]);
     }
     if (colortable[color+1] != 0) {
         COLORGL(1);
-        glCallList(spritelists+1);
+        mesh_draw(extrudedsprites[sprite][1]);
     }
     if (colortable[color+2] != 0) {
         COLORGL(2);
-        glCallList(spritelists+2);
+        mesh_draw(extrudedsprites[sprite][2]);
     }
     if (colortable[color+3] != 0) {
         COLORGL(3);
-        glCallList(spritelists+3);
+        mesh_draw(extrudedsprites[sprite][3]);
     }
 }
 
@@ -428,7 +404,7 @@ void init_pacman_3d_objs(void) {
   construct_ghost();
   init_pill();
   init_powerpill();
-   
+  mesh_upload();
 }
 
 

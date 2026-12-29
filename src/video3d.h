@@ -1,6 +1,8 @@
 #ifndef _VIDEO3D_
 #define _VIDEO3D_
 
+#include "render.h"
+
 
 /* use more detail for a sprite */
 #ifdef SPRITE
@@ -17,7 +19,8 @@ extern float glcolors[0x80][3];
 extern int colortable[0x80];
 extern Uint32 paldata[0x10];
 extern Uint32 paldata2[0x80];
-#define COLORGL(col) glColor3fv(glcolors[color+col]);
+#define COLORGL(col) render_color(glcolors[color+col][0], glcolors[color+col][1], \
+                                  glcolors[color+col][2])
 
 
 /* 3d object construction */

@@ -400,7 +400,7 @@ void processEvents(void) {
             case SDL_EVENT_MOUSE_MOTION: mouseMotion(event.motion.xrel, event.motion.yrel); break;
 
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
-                setup_opengl(event.window.data1, event.window.data2);
+                video_resize(event.window.data1, event.window.data2);
                 break;
 
             case SDL_EVENT_QUIT: exit(0); break;
