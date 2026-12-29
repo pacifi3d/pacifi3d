@@ -14,6 +14,7 @@
 #include "video.h"
 #include "video3d.h"
 #include "pacifi3d.h"
+#include "settings.h"
 
 
 /*-- Defines -----------------------------------------------------------------*/
@@ -57,6 +58,9 @@ SDL_Rect         screenrect={0,0,SCREENWIDTH,SCREENHEIGHT};
 int flipscreen = 0;
 int display_mode=THIRD_PERSON;
 static int style=STYLE_SHADED;
+static bool fullscreen=false;
+static float rotx=-50.0f;   /* tilt and turn of the maze */
+static float rotz=-25.0f;
 int snap_no=0;
 
 /* Dimensions of our window in pixels. */
@@ -92,6 +96,39 @@ static void video_error( const char *message )
 }
 
 
+static void get_settings( settings *s )
+{
+    s->style = style;
+    s->view = display_mode;
+    s->fullscreen = fullscreen;
+    s->tilt = rotx;
+    s->turn = rotz;
+}
+
+
+void video_save_settings( void )
+{
+    settings s;
+
+    get_settings( &s );
+    settings_save( &s );
+}
+
+
+static void load_settings( void )
+{
+    settings s;
+
+    get_settings( &s );
+    settings_load( &s );
+    style = s.style;
+    display_mode = s.view;
+    fullscreen = s.fullscreen;
+    rotx = s.tilt;
+    rotz = s.turn;
+}
+
+
 int    video_init(void)
 {
     SDL_Rect usable;
@@ -105,6 +142,8 @@ int    video_init(void)
         fprintf( stderr, "Video initialization failed: %s\n", SDL_GetError( ) );
         exit( 1 );
     }
+
+    load_settings( );
 
     window = render_create_window( VERSION1, w, h,
                                    SDL_WINDOW_RESIZABLE |
@@ -132,6 +171,7 @@ int    video_init(void)
     /* We keep our own time, as the display may not run at Pac-Man's speed */
     SDL_GL_SetSwapInterval( 0 );
 
+    if( fullscreen ) SDL_SetWindowFullscreen( window, true );
     SDL_ShowWindow( window );
     SDL_SyncWindow( window );
     SDL_GetWindowSizeInPixels( window, &w, &h );
@@ -180,6 +220,8 @@ void video_resize( int w, int h )
 /*----------------------------------------------------------------------------*/
 void    video_shutdown(void)
 {
+    /* in case the maze is being dragged */
+    if (window != NULL) video_save_settings();
 
     SDL_DestroySurface( video_buffer );
     SDL_DestroySurface( tile_layer );
@@ -191,14 +233,34 @@ void    video_shutdown(void)
 /*----------------------------------------------------------------------------*/
 
 
-void video_fullscreen_toggle(void)
+static void set_fullscreen( bool on )
 {
     /* the window's new size arrives as an event */
-    bool fullscreen = (SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN) != 0;
-
-    if( !SDL_SetWindowFullscreen( window, !fullscreen ) ) {
+    if( !SDL_SetWindowFullscreen( window, on ) ) {
         fprintf( stderr, "Could not change fullscreen: %s\n", SDL_GetError( ) );
+        return;
     }
+    fullscreen = on;
+    video_save_settings( );
+}
+
+
+void video_fullscreen_toggle(void)
+{
+    set_fullscreen( (SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN) == 0 );
+}
+
+
+/* the maximize button goes to fullscreen */
+void video_maximized(void)
+{
+    if( SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN ) return;
+
+    /* Otherwise leaving fullscreen would go back to a maximized window, and
+     * so straight to fullscreen again */
+    SDL_RestoreWindow( window );
+    SDL_SyncWindow( window );
+    set_fullscreen( true );
 }
 
 
@@ -209,18 +271,18 @@ void video_mode_toggle(void)
     if (display_mode < FIRST_PERSON) {
        input_direction(NORTH);
     }
+    video_save_settings();
 }
 
 
 void video_style_toggle(void)
 {
-    static const char *const names[MAX_STYLES] = {
-        VERSION1 " - flat", VERSION1 " - shaded", VERSION1 " - shiny", VERSION1 " - night",
-        VERSION1 " - neon"
-    };
+    char title[64];
 
     style=(style+1)%MAX_STYLES;
-    SDL_SetWindowTitle( window, names[style] );
+    snprintf( title, sizeof(title), VERSION1 " - %s", style_names[style] );
+    SDL_SetWindowTitle( window, title );
+    video_save_settings();
 }
 
 
@@ -714,17 +776,12 @@ void drawpacman2D (void) {
 }
 
 
-float rotx=-50.0f;
-float rotz=-25.0f;
-
 void video_mouse_rot(float xrel, float yrel) {
     rotx=rotx+yrel/4.0f;
     rotz=rotz+xrel/4.0f;
     
-	if(rotx<-75.0f) rotx=-75.0f;
-	if(rotx>0.0f) rotx=0.0f;
-	if(rotz<-90.0f) rotz=-90.0f;
-	if(rotz>90.0f) rotz=90.0f;
+    rotx=SDL_clamp(rotx, MINTILT, MAXTILT);
+    rotz=SDL_clamp(rotz, MINTURN, MAXTURN);
 
 }
 
