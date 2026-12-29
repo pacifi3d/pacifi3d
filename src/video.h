@@ -22,6 +22,7 @@ void video_save_snapshot(void);
 void video_setup(void);
 void video_resize( int width, int height );
 void video_fullscreen_toggle(void);
+void video_leave_fullscreen(void);
 void video_maximized(void);
 void video_mode_toggle(void);
 void video_style_toggle(void);

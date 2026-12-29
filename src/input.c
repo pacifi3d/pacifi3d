@@ -163,7 +163,7 @@ INLINE void specialKey (SDL_Scancode key) {
         case SDL_SCANCODE_F5: video_inc_tile(); break;
         case SDL_SCANCODE_F6: video_dec_tile(); break;
         case SDL_SCANCODE_F12: video_save_snapshot(); break;
-        case SDL_SCANCODE_ESCAPE: exit(0); break;
+        case SDL_SCANCODE_ESCAPE: video_leave_fullscreen(); break;
         default:
             break;
     }
@@ -359,7 +359,10 @@ void processEvents(void) {
         switch(event.type) {
             case SDL_EVENT_KEY_DOWN:
                 if (event.key.repeat) break;
-                if ((event.key.mod & SDL_KMOD_ALT) &&
+                if ((event.key.mod & SDL_KMOD_ALT) && event.key.scancode == SDL_SCANCODE_F4) {
+                    /* before F4 can change the lighting */
+                    exit(0);
+                } else if ((event.key.mod & SDL_KMOD_ALT) &&
                     (event.key.scancode == SDL_SCANCODE_RETURN ||
                      event.key.scancode == SDL_SCANCODE_KP_ENTER)) {
                     video_fullscreen_toggle();

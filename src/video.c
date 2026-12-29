@@ -251,6 +251,12 @@ void video_fullscreen_toggle(void)
 }
 
 
+void video_leave_fullscreen(void)
+{
+    if( SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN ) set_fullscreen( false );
+}
+
+
 /* the maximize button goes to fullscreen */
 void video_maximized(void)
 {
