@@ -58,7 +58,7 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 | `F3` | Toggle sound |
 | `F4` | Cycle between lighting styles: shaded, shiny, night, neon, and flat as in 2005 |
 | `F11` / `Alt`+`Enter` / Maximize button | Toggle fullscreen |
-| `F12` | Save numbered screen capture (`snapXXXX.bmp`) |
+| `F12` | Save numbered screen capture (`snapXXXX.png`, or `.bmp` if built with SDL older than 3.4) |
 | `Escape` | Leave fullscreen |
 | `Alt`+`F4` / Close button | Quit |
 | Mouse click & drag | Tilt the maze in third-person view |

@@ -1050,6 +1050,15 @@ void video_draw_screen (void) {
 
 
 
+/* SDL can save PNG from 3.4, older ones only BMP */
+#if SDL_VERSION_ATLEAST(3, 4, 0)
+#define SNAP_NAME "snap%04d.png"
+#define SNAP_SAVE SDL_SavePNG
+#else
+#define SNAP_NAME "snap%04d.bmp"
+#define SNAP_SAVE SDL_SaveBMP
+#endif
+
 void snapshot_init(void)
 {
     /* This function sets up snapshot number */
@@ -1058,13 +1067,13 @@ void snapshot_init(void)
 
     snap_no=0;
 
-    sprintf(filename,"snap%04d.bmp", snap_no);
+    sprintf(filename,SNAP_NAME, snap_no);
 
     while((fp=fopen(filename,"r"))!=NULL)
     {
         fclose(fp);
         snap_no++;
-        sprintf(filename,"snap%04d.bmp", snap_no);
+        sprintf(filename,SNAP_NAME, snap_no);
     }
 }
 
@@ -1079,12 +1088,12 @@ void video_save_snapshot(void)
     char filename[30];
     FILE *fp;
 
-    sprintf(filename,"snap%04d.bmp", snap_no);
+    sprintf(filename,SNAP_NAME, snap_no);
     while((fp=fopen(filename,"r"))!=NULL)
     {
         fclose(fp);
         snap_no++;
-        sprintf(filename,"snap%04d.bmp", snap_no);
+        sprintf(filename,SNAP_NAME, snap_no);
     }
 
     temp = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBX32);
@@ -1104,7 +1113,7 @@ void video_save_snapshot(void)
                    width*4);
     free(pixels);
 
-    if (!SDL_SaveBMP(temp, filename)) {
+    if (!SNAP_SAVE(temp, filename)) {
             fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
     }
     SDL_DestroySurface(temp);
