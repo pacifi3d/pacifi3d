@@ -32,6 +32,7 @@ static float normals[SLICES][STACKS][3];
 static void generate_pacman(int sprite, float mouth_angle, float rotz, float roty) {
     int i, j;
     int offset = mouth_angle / 360.0 * SLICES / 2.0;
+    double beta;
 
     turn_z[sprite] = rotz;
     turn_y[sprite] = roty;
@@ -69,17 +70,24 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
 
     /* inside mouth */
     if (offset > 0 && offset < SLICES) {
+        /* two half circles, each facing the open space between them */
+        beta = offset * 2.0 * M_PI / SLICES;
+
         mesh_begin(MESH_TRIANGLE_FAN);
-	mesh_vertex3f(0,0,0);
-	mesh_vertex3f(0,RADIUS,0);
-	for(j=0;j<STACKS;j++) {
-	  mesh_vertex3fv(mesh[offset][j]);
-	}
-	mesh_vertex3f(0,RADIUS,0);
-	for(j=STACKS-1;j>=0;j--) {
-	  mesh_vertex3fv(mesh[SLICES-offset][j]);
-	}
-	mesh_vertex3f(0,-RADIUS,0);
+        mesh_normal3f(sin(beta),0,-cos(beta));
+        mesh_vertex3f(0,0,0);
+        for(j=0;j<STACKS;j++) {
+            mesh_vertex3fv(mesh[offset][j]);
+        }
+        mesh_vertex3f(0,RADIUS,0);
+
+        mesh_begin(MESH_TRIANGLE_FAN);
+        mesh_normal3f(sin(beta),0,cos(beta));
+        mesh_vertex3f(0,0,0);
+        for(j=0;j<STACKS;j++) {
+            mesh_vertex3fv(mesh[SLICES-offset][j]);
+        }
+        mesh_vertex3f(0,RADIUS,0);
     }
 }
 

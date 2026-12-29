@@ -19,6 +19,7 @@ draw_gl_obj spriteptr[64];
 
 static int pill_model;
 static int powerpill_model;
+static int floor_model;
 
 /* each tile is extruded to four models */
 /* one for each colour */
@@ -42,23 +43,41 @@ static void init_powerpill(void) {
     mesh_sphere(0.0,0.0,0.0,4.0,SLICES,STACKS);
 }
 
+/* under the maze, for lamps to shine on */
+static void init_floor(void) {
+    floor_model=mesh_new();
+    mesh_begin(MESH_QUADS);
+    mesh_normal3f(0.0,0.0,1.0);
+    mesh_vertex3f(-112.0,-128.0,-8.0);
+    mesh_vertex3f(-112.0, 120.0,-8.0);
+    mesh_vertex3f( 112.0, 120.0,-8.0);
+    mesh_vertex3f( 112.0,-128.0,-8.0);
+}
+
+void draw_floor(void) {
+    render_material(MATERIAL_FLOOR);
+    render_color(0.48,0.48,0.53);
+    mesh_draw(floor_model);
+}
+
 void pill(int tile, int color) {
+  if (colortable[color+1] == 0) return;   /* blinked off */
   COLORGL(1);
   mesh_draw(pill_model);
 }
 
 void powerpill(int tile, int color) {
+  if (colortable[color+1] == 0) return;   /* blinked off */
   COLORGL(1);
   mesh_draw(powerpill_model);
 }
 
-void draw_box(int fromX, int toX, int atY, int radius) {
+void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
     float x1,x2,y1,y2,z1,z2;
-
-    x1 = (fromX - radius);
-    x2 = (toX - radius);
-    y1 = (atY - radius);
-    y2 = (atY + 1 - radius);
+    x1 = ix1 - radius;
+    x2 = ix2 - radius;
+    y1 = iy1 - radius;
+    y2 = iy2 - radius;
     z1 = -0.5;
     z2 = 0.5;
 
@@ -70,32 +89,41 @@ void draw_box(int fromX, int toX, int atY, int radius) {
     mesh_vertex3f(x2,y2,z2);
     mesh_vertex3f(x2,y1,z2);
 
-
     /* bottom */
     mesh_normal3f(0.0,0.0,-1.0);
     mesh_vertex3f(x1,y1,z1);
     mesh_vertex3f(x2,y1,z1);
     mesh_vertex3f(x2,y2,z1);
     mesh_vertex3f(x1,y2,z1);
-    
+
     /* sides */
-    mesh_begin(MESH_QUAD_STRIP);
-    
+    mesh_normal3f(0.0,-1.0,0.0);
     mesh_vertex3f(x1,y1,z1);
     mesh_vertex3f(x1,y1,z2);
-    
+    mesh_vertex3f(x2,y1,z2);
+    mesh_vertex3f(x2,y1,z1);
+
+    mesh_normal3f(1.0,0.0,0.0);
     mesh_vertex3f(x2,y1,z1);
     mesh_vertex3f(x2,y1,z2);
-    
+    mesh_vertex3f(x2,y2,z2);
+    mesh_vertex3f(x2,y2,z1);
+
+    mesh_normal3f(0.0,1.0,0.0);
     mesh_vertex3f(x2,y2,z1);
     mesh_vertex3f(x2,y2,z2);
-    
+    mesh_vertex3f(x1,y2,z2);
+    mesh_vertex3f(x1,y2,z1);
+
+    mesh_normal3f(-1.0,0.0,0.0);
     mesh_vertex3f(x1,y2,z1);
     mesh_vertex3f(x1,y2,z2);
-    
-    mesh_vertex3f(x1,y1,z1);
     mesh_vertex3f(x1,y1,z2);
+    mesh_vertex3f(x1,y1,z1);
+}
 
+void draw_box(int fromX, int toX, int atY, int radius) {
+    draw_box2(fromX, toX, atY, atY+1, radius);
 }
 
 
@@ -130,53 +158,6 @@ void calc_extruded_tiles (void) {
         }
     }
 }
-
-void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
-    float x1,x2,y1,y2,z1,z2;
-    x1 = ix1 - radius;
-    x2 = ix2 - radius;
-    y1 = iy1 - radius;
-    y2 = iy2 - radius;
-    z1 = -0.5;
-    z2 = 0.5;
-
-    mesh_begin(MESH_QUADS);
-    /* top */
-    mesh_normal3f(0.0,0.0,1.0);
-    mesh_vertex3f(x1,y1,z2);
-    mesh_vertex3f(x1,y2,z2);
-    mesh_vertex3f(x2,y2,z2);
-    mesh_vertex3f(x2,y1,z2);
-
-
-    /* bottom */
-    mesh_normal3f(0.0,0.0,-1.0);
-    mesh_vertex3f(x1,y1,z1);
-    mesh_vertex3f(x2,y1,z1);
-    mesh_vertex3f(x2,y2,z1);
-    mesh_vertex3f(x1,y2,z1);
-    
-    /* sides */
-    mesh_begin(MESH_QUAD_STRIP);
-    
-    mesh_vertex3f(x1,y1,z1);
-    mesh_vertex3f(x1,y1,z2);
-    
-    mesh_vertex3f(x2,y1,z1);
-    mesh_vertex3f(x2,y1,z2);
-    
-    mesh_vertex3f(x2,y2,z1);
-    mesh_vertex3f(x2,y2,z2);
-    
-    mesh_vertex3f(x1,y2,z1);
-    mesh_vertex3f(x1,y2,z2);
-    
-    mesh_vertex3f(x1,y1,z1);
-    mesh_vertex3f(x1,y1,z2);
-
-}
-
-
 
 /* iterate over tiles and generate a model for each color */
 void calc_extruded_tiles2 (void) {
@@ -404,6 +385,7 @@ void init_pacman_3d_objs(void) {
   construct_ghost();
   init_pill();
   init_powerpill();
+  init_floor();
   mesh_upload();
 }
 

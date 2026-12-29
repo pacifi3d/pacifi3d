@@ -159,6 +159,7 @@ INLINE void specialKey (SDL_Scancode key) {
         case SDL_SCANCODE_F11: video_fullscreen_toggle(); break;
         case SDL_SCANCODE_F2: pacman_reset(); break;
         case SDL_SCANCODE_F3: sound_toggle(); break;
+        case SDL_SCANCODE_F4: video_style_toggle(); break;
         case SDL_SCANCODE_F5: video_inc_tile(); break;
         case SDL_SCANCODE_F6: video_dec_tile(); break;
         case SDL_SCANCODE_F12: video_save_snapshot(); break;

@@ -25,20 +25,29 @@
     X(void,   ActiveTexture, (GLenum)) \
     X(void,   AttachShader, (GLuint, GLuint)) \
     X(void,   BindBuffer, (GLenum, GLuint)) \
+    X(void,   BindFramebuffer, (GLenum, GLuint)) \
+    X(void,   BindRenderbuffer, (GLenum, GLuint)) \
     X(void,   BindTexture, (GLenum, GLuint)) \
     X(void,   BindVertexArray, (GLuint)) \
     X(void,   BufferData, (GLenum, GLsizeiptr, const void *, GLenum)) \
+    X(GLenum, CheckFramebufferStatus, (GLenum)) \
     X(void,   Clear, (GLbitfield)) \
     X(void,   ClearColor, (GLfloat, GLfloat, GLfloat, GLfloat)) \
     X(void,   CompileShader, (GLuint)) \
     X(GLuint, CreateProgram, (void)) \
     X(GLuint, CreateShader, (GLenum)) \
     X(void,   DeleteShader, (GLuint)) \
+    X(void,   Disable, (GLenum)) \
     X(void,   DrawArrays, (GLenum, GLint, GLsizei)) \
+    X(void,   DrawBuffers, (GLsizei, const GLenum *)) \
     X(void,   DrawElements, (GLenum, GLsizei, GLenum, const void *)) \
     X(void,   Enable, (GLenum)) \
     X(void,   EnableVertexAttribArray, (GLuint)) \
+    X(void,   FramebufferRenderbuffer, (GLenum, GLenum, GLenum, GLuint)) \
+    X(void,   FramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
     X(void,   GenBuffers, (GLsizei, GLuint *)) \
+    X(void,   GenFramebuffers, (GLsizei, GLuint *)) \
+    X(void,   GenRenderbuffers, (GLsizei, GLuint *)) \
     X(void,   GenTextures, (GLsizei, GLuint *)) \
     X(void,   GenVertexArrays, (GLsizei, GLuint *)) \
     X(void,   GetProgramInfoLog, (GLuint, GLsizei, GLsizei *, char *)) \
@@ -48,12 +57,16 @@
     X(GLint,  GetUniformLocation, (GLuint, const char *)) \
     X(void,   LinkProgram, (GLuint)) \
     X(void,   ReadPixels, (GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, void *)) \
+    X(void,   RenderbufferStorage, (GLenum, GLenum, GLsizei, GLsizei)) \
     X(void,   ShaderSource, (GLuint, GLsizei, const char *const *, const GLint *)) \
     X(void,   TexImage2D, (GLenum, GLint, GLint, GLsizei, GLsizei, GLint, GLenum, GLenum, const void *)) \
     X(void,   TexParameteri, (GLenum, GLenum, GLint)) \
     X(void,   TexSubImage2D, (GLenum, GLint, GLint, GLint, GLsizei, GLsizei, GLenum, GLenum, const void *)) \
+    X(void,   Uniform1f, (GLint, GLfloat)) \
     X(void,   Uniform1i, (GLint, GLint)) \
+    X(void,   Uniform2f, (GLint, GLfloat, GLfloat)) \
     X(void,   Uniform3f, (GLint, GLfloat, GLfloat, GLfloat)) \
+    X(void,   Uniform4f, (GLint, GLfloat, GLfloat, GLfloat, GLfloat)) \
     X(void,   UniformMatrix4fv, (GLint, GLsizei, GLboolean, const GLfloat *)) \
     X(void,   UseProgram, (GLuint)) \
     X(void,   VertexAttribPointer, (GLuint, GLint, GLenum, GLboolean, GLsizei, const void *)) \
@@ -76,18 +89,72 @@ static const gl_version desktop_gl =
 static const gl_version mobile_gl =
     {SDL_GL_CONTEXT_PROFILE_ES, 3, 0, "#version 300 es\nprecision highp float;\n"};
 
-/* The models. Colors are flat for now. */
+/* The models. Lighting is worked out relative to the viewer. Only even scaling
+ * is used, so the same matrix turns normals. */
 static const char model_vertex_shader[] =
     "layout(location = 0) in vec3 position;\n"
+    "layout(location = 1) in vec3 normal;\n"
     "uniform mat4 matrix;\n"
+    "uniform mat4 view;\n"
+    "out vec3 place;\n"
+    "out vec3 facing;\n"
     "void main() {\n"
     "    gl_Position = matrix * vec4(position, 1.0);\n"
+    "    place = vec3(view * vec4(position, 1.0));\n"
+    "    facing = mat3(view) * normal;\n"
     "}\n";
 static const char model_fragment_shader[] =
     "uniform vec3 color;\n"
-    "out vec4 result;\n"
+    "uniform int style;\n"              /* render_style_type */
+    "uniform int material;\n"           /* render_material_type */
+    "uniform vec3 sun;\n"
+    "uniform int lamps;\n"
+    "uniform vec4 lamp_place[5];\n"     /* w is how far it reaches */
+    "uniform vec3 lamp_color[5];\n"
+    "in vec3 place;\n"
+    "in vec3 facing;\n"
+    "layout(location = 0) out vec4 result;\n"
+    "layout(location = 1) out vec4 glow;\n"   /* only used by the neon style */
+    "\n"
+    "vec3 night(vec3 normal, vec3 eye) {\n"
+    "    vec3 light = vec3(0.0);\n"
+    "    for (int i = 0; i < lamps; i++) {\n"
+    "        vec3 to_lamp = lamp_place[i].xyz - place;\n"
+    "        float away = length(to_lamp) / lamp_place[i].w;\n"
+    "        float angle = max(dot(normal, normalize(to_lamp)), 0.0);\n"
+    "        light += lamp_color[i] * (0.25 + 0.75 * angle) / (1.0 + 6.0 * away * away);\n"
+    "    }\n"
+    "    if (material == 3) return color * light / (1.0 + 1.5 * light);\n"   /* no bright spots */
+    "    if (material == 2) return color * (0.55 + 0.45 * max(dot(normal, eye), 0.0));\n"
+    "    return color + mix(color, vec3(1.0), 0.3) * light * 0.6;\n"
+    "}\n"
+    "\n"
     "void main() {\n"
-    "    result = vec4(color, 1.0);\n"
+    "    vec3 light = color;\n"
+    "    if (style != 0 && material != 0) {\n"
+    "        vec3 eye = normalize(vec3(0.0, 0.0, 2.5) - place);\n"
+    "        vec3 normal = normalize(facing);\n"
+    "        if (dot(normal, eye) < 0.0) normal = -normal;\n"   /* seen from inside */
+    "        if (style == 4) {\n"
+    "            light = material == 1 ? color : night(normal, eye);\n"
+    "        } else if (style == 3) {\n"
+    "            light = night(normal, eye);\n"
+    "        } else {\n"
+    "            float amount = dot(normal, sun) * 0.5 + 0.5;\n"
+    "            light = color * min(mix(0.4, 1.18, amount * amount), 1.0);\n"
+    "            if (style == 2) {\n"
+    "                float shine = max(dot(normal, normalize(sun + eye)), 0.0);\n"
+    "                float edge = 1.0 - max(dot(normal, eye), 0.0);\n"
+    "                light += vec3(0.55) * pow(shine, 50.0);\n"
+    "                if (material == 2) light += (color * 0.5 + 0.1) * pow(edge, 3.0);\n"
+    "            }\n"
+    "        }\n"
+    "    }\n"
+    "    float haze = 1.0;\n"
+    "    if (style == 4 && material == 1) haze = 0.0;\n"   /* walls keep the game's own colors */
+    "    if (style == 4 && material == 2) haze = 0.25;\n"
+    "    result = vec4(light, haze);\n"
+    "    glow = vec4(material == 1 ? color : vec3(0.0), 1.0);\n"
     "}\n";
 
 /* The 2D screen. The corners come from the vertex number. */
@@ -106,14 +173,85 @@ static const char picture_fragment_shader[] =
     "    result = vec4(texture(picture, place).rgb, 1.0);\n"
     "}\n";
 
+/* how far lamps shine, in the game's pixels */
+#define LAMPREACH 60.0f
+
+/* These three cover the whole screen, or a small copy of it. "place" is 0 to 1. */
+static const char cover_vertex_shader[] =
+    "out vec2 place;\n"
+    "void main() {\n"
+    "    place = vec2(gl_VertexID % 2, gl_VertexID / 2);\n"
+    "    gl_Position = vec4(place * 2.0 - 1.0, 0.0, 1.0);\n"
+    "}\n";
+/* shrinks by four, using every pixel so that thin walls don't flicker */
+static const char shrink_fragment_shader[] =
+    "uniform sampler2D picture;\n"
+    "uniform vec2 offset;\n"            /* one pixel of the large picture */
+    "in vec2 place;\n"
+    "out vec4 result;\n"
+    "void main() {\n"
+    "    result = 0.25 * (texture(picture, place + offset * vec2(-1.0, -1.0))\n"
+    "                   + texture(picture, place + offset * vec2( 1.0, -1.0))\n"
+    "                   + texture(picture, place + offset * vec2(-1.0,  1.0))\n"
+    "                   + texture(picture, place + offset * vec2( 1.0,  1.0)));\n"
+    "}\n";
+/* blurs in one direction */
+static const char blur_fragment_shader[] =
+    "uniform sampler2D picture;\n"
+    "uniform vec2 offset;\n"            /* between samples */
+    "in vec2 place;\n"
+    "out vec4 result;\n"
+    "void main() {\n"
+    "    vec3 total = vec3(0.0);\n"
+    "    float weights = 0.0;\n"
+    "    for (int i = -6; i <= 6; i++) {\n"
+    "        float weight = exp(-float(i * i) / 14.0);\n"
+    "        total += texture(picture, place + offset * float(i)).rgb * weight;\n"
+    "        weights += weight;\n"
+    "    }\n"
+    "    result = vec4(total / weights, 1.0);\n"
+    "}\n";
+/* Puts the scene on the screen with its glow. The scene's alpha is how much glow
+ * to add. A little noise hides the steps between dark colors. */
+static const char combine_fragment_shader[] =
+    "uniform sampler2D picture;\n"
+    "uniform sampler2D near_glow;\n"
+    "uniform sampler2D wide_glow;\n"
+    "uniform float strength;\n"
+    "in vec2 place;\n"
+    "out vec4 result;\n"
+    "void main() {\n"
+    "    vec3 glow = texture(near_glow, place).rgb * 0.4 + texture(wide_glow, place).rgb * 3.6;\n"
+    "    glow *= strength;\n"
+    "    glow /= 1.0 + 0.8 * max(glow.r, max(glow.g, glow.b));\n"   /* no washed out walls */
+    "    vec4 scene = texture(picture, place);\n"
+    "    float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5;\n"
+    "    result = vec4(scene.rgb + glow * scene.a + noise / 255.0, 1.0);\n"
+    "}\n";
+
 static SDL_GLContext context;
 static matrix projection;
 
 static GLuint model_program, picture_program;
-static GLint model_matrix, model_color, picture_matrix;
+static GLint model_matrix, model_view, model_color, picture_matrix;
+static GLint model_style, model_material, model_sun;
+static GLint model_lamps, model_lamp_place, model_lamp_color;
+static int lamps = 0;
 static GLuint model_array, picture_array;
 static GLuint picture_texture;
 static int picture_w = 0, picture_h = 0;
+
+/* pictures for the neon style, made when first needed */
+#define GLOWSHRINK 4
+enum {SCENE, WALLS, NEAR_GLOW, WIDE_GLOW, SPARE, MAX_LAYERS};
+static GLuint layers[MAX_LAYERS];
+static GLuint scene_buffer, scene_depth, layer_buffer;
+static GLuint shrink_program, blur_program, combine_program;
+static GLint shrink_offset, blur_offset, combine_strength;
+static int layers_w = 0, layers_h = 0;
+static bool layers_work = false;
+static bool glowing = false;     /* drawing this frame into the pictures */
+static int screen_w, screen_h;
 
 
 /*-- Setup -------------------------------------------------------------------*/
@@ -181,7 +319,14 @@ static bool setup(const gl_version *version) {
                                   model_vertex_shader, model_fragment_shader);
     if (model_program == 0) return false;
     model_matrix = gl.GetUniformLocation(model_program, "matrix");
+    model_view = gl.GetUniformLocation(model_program, "view");
     model_color = gl.GetUniformLocation(model_program, "color");
+    model_style = gl.GetUniformLocation(model_program, "style");
+    model_material = gl.GetUniformLocation(model_program, "material");
+    model_sun = gl.GetUniformLocation(model_program, "sun");
+    model_lamps = gl.GetUniformLocation(model_program, "lamps");
+    model_lamp_place = gl.GetUniformLocation(model_program, "lamp_place");
+    model_lamp_color = gl.GetUniformLocation(model_program, "lamp_color");
 
     picture_program = build_program(version->shader_start,
                                     picture_vertex_shader, picture_fragment_shader);
@@ -189,6 +334,21 @@ static bool setup(const gl_version *version) {
     picture_matrix = gl.GetUniformLocation(picture_program, "matrix");
     gl.UseProgram(picture_program);
     gl.Uniform1i(gl.GetUniformLocation(picture_program, "picture"), 0);
+
+    shrink_program = build_program(version->shader_start,
+                                   cover_vertex_shader, shrink_fragment_shader);
+    blur_program = build_program(version->shader_start,
+                                 cover_vertex_shader, blur_fragment_shader);
+    combine_program = build_program(version->shader_start,
+                                    cover_vertex_shader, combine_fragment_shader);
+    if (shrink_program == 0 || blur_program == 0 || combine_program == 0) return false;
+    shrink_offset = gl.GetUniformLocation(shrink_program, "offset");
+    blur_offset = gl.GetUniformLocation(blur_program, "offset");
+    combine_strength = gl.GetUniformLocation(combine_program, "strength");
+    gl.UseProgram(combine_program);
+    gl.Uniform1i(gl.GetUniformLocation(combine_program, "picture"), 0);
+    gl.Uniform1i(gl.GetUniformLocation(combine_program, "near_glow"), 1);
+    gl.Uniform1i(gl.GetUniformLocation(combine_program, "wide_glow"), 2);
 
     gl.GenVertexArrays(1, &model_array);
     gl.GenVertexArrays(1, &picture_array);
@@ -259,6 +419,8 @@ void render_resize(int w, int h) {
     float ratio = (float) w / (float) h;
     float top = tan(30.0 * M_PI / 180.0);   /* 60 degree field of view */
 
+    screen_w = w;
+    screen_h = h;
     gl.Viewport(0, 0, w, h);
     matrix_frustum(&projection, -top * ratio, top * ratio, -top, top, 1.0f, 8192.0f);
     /* move everything back a little */
@@ -283,14 +445,123 @@ void render_upload(const vertex *vertices, int vertex_count,
     gl.EnableVertexAttribArray(0);
     gl.VertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(vertex),
                            (const void *) offsetof(vertex, pos));
+    gl.EnableVertexAttribArray(1);
+    gl.VertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(vertex),
+                           (const void *) offsetof(vertex, normal));
 }
 
 
 /*-- Drawing -----------------------------------------------------------------*/
-void render_clear(void) {
+/* get the neon style's pictures ready for this size of window */
+static bool prepare_layers(void) {
+    static const GLenum both[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    int i;
+
+    if (layers_w == screen_w && layers_h == screen_h) return layers_work;
+    layers_w = screen_w;
+    layers_h = screen_h;
+
+    if (scene_buffer == 0) {
+        gl.GenTextures(MAX_LAYERS, layers);
+        gl.GenRenderbuffers(1, &scene_depth);
+        gl.GenFramebuffers(1, &scene_buffer);
+        gl.GenFramebuffers(1, &layer_buffer);
+    }
+    for (i=0; i<MAX_LAYERS; i++) {
+        int shrink = i <= WALLS ? 1 : GLOWSHRINK;
+
+        gl.BindTexture(GL_TEXTURE_2D, layers[i]);
+        /* the glow is made much brighter later, so needs finer steps */
+        gl.TexImage2D(GL_TEXTURE_2D, 0, shrink == 1 ? GL_RGBA8 : GL_RGB10_A2,
+                      SDL_max(1, screen_w/shrink), SDL_max(1, screen_h/shrink), 0, GL_RGBA,
+                      shrink == 1 ? GL_UNSIGNED_BYTE : GL_UNSIGNED_INT_2_10_10_10_REV, NULL);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        gl.TexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    }
+    gl.BindRenderbuffer(GL_RENDERBUFFER, scene_depth);
+    gl.RenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, screen_w, screen_h);
+
+    gl.BindFramebuffer(GL_FRAMEBUFFER, scene_buffer);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, both[0], GL_TEXTURE_2D, layers[SCENE], 0);
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, both[1], GL_TEXTURE_2D, layers[WALLS], 0);
+    gl.FramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, scene_depth);
+    gl.DrawBuffers(2, both);
+    layers_work = gl.CheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    return layers_work;
+}
+
+
+/* run the current program over a whole small picture */
+static void draw_layer(int from, int to) {
+    gl.FramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, layers[to], 0);
+    gl.BindTexture(GL_TEXTURE_2D, layers[from]);
+    gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+}
+
+
+static void blur_layer(int from, int to, float pixels) {
+    gl.Uniform2f(blur_offset, pixels / (layers_w/GLOWSHRINK), 0.0f);
+    draw_layer(from, SPARE);
+    gl.Uniform2f(blur_offset, 0.0f, pixels / (layers_h/GLOWSHRINK));
+    draw_layer(SPARE, to);
+}
+
+
+void render_finish(float glow, float reach) {
+    float spread;
+
+    if (!glowing) return;
+    glowing = false;
+
+    /* the same size of glow in any window */
+    spread = reach * screen_h / 1400.0f;
+
+    gl.Disable(GL_DEPTH_TEST);
+    gl.BindVertexArray(picture_array);
+    gl.BindFramebuffer(GL_FRAMEBUFFER, layer_buffer);
+    gl.Viewport(0, 0, SDL_max(1, screen_w/GLOWSHRINK), SDL_max(1, screen_h/GLOWSHRINK));
+
+    gl.UseProgram(shrink_program);
+    gl.Uniform2f(shrink_offset, 1.0f / screen_w, 1.0f / screen_h);
+    draw_layer(WALLS, WIDE_GLOW);
+    gl.UseProgram(blur_program);
+    blur_layer(WIDE_GLOW, NEAR_GLOW, 2.5f * spread);
+    blur_layer(NEAR_GLOW, WIDE_GLOW, 9.0f * spread);
+
+    gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
+    gl.Viewport(0, 0, screen_w, screen_h);
+    gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+    gl.UseProgram(combine_program);
+    gl.Uniform1f(combine_strength, glow);
+    gl.ActiveTexture(GL_TEXTURE2);
+    gl.BindTexture(GL_TEXTURE_2D, layers[WIDE_GLOW]);
+    gl.ActiveTexture(GL_TEXTURE1);
+    gl.BindTexture(GL_TEXTURE_2D, layers[NEAR_GLOW]);
+    gl.ActiveTexture(GL_TEXTURE0);
+    gl.BindTexture(GL_TEXTURE_2D, layers[SCENE]);
+    gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    gl.Enable(GL_DEPTH_TEST);
+
+    /* stop reading these, as they are drawn into next time */
+    gl.ActiveTexture(GL_TEXTURE2);
+    gl.BindTexture(GL_TEXTURE_2D, 0);
+    gl.ActiveTexture(GL_TEXTURE1);
+    gl.BindTexture(GL_TEXTURE_2D, 0);
+    gl.ActiveTexture(GL_TEXTURE0);
+}
+
+
+void render_begin(render_style_type style) {
+    glowing = style == STYLE_NEON && prepare_layers();
+    if (glowing) gl.BindFramebuffer(GL_FRAMEBUFFER, scene_buffer);
+
     gl.Clear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     gl.UseProgram(model_program);
     gl.BindVertexArray(model_array);
+    gl.Uniform1i(model_style, style);
 }
 
 
@@ -299,11 +570,49 @@ void render_color(float r, float g, float b) {
 }
 
 
+void render_material(render_material_type material) {
+    gl.Uniform1i(model_material, material);
+}
+
+
+void render_sun(float x, float y, float z) {
+    const float *m = matrix_current()->m;
+    float sx = m[0]*x + m[4]*y + m[8]*z;
+    float sy = m[1]*x + m[5]*y + m[9]*z;
+    float sz = m[2]*x + m[6]*y + m[10]*z;
+    float length = sqrtf(sx*sx + sy*sy + sz*sz);
+
+    gl.Uniform3f(model_sun, sx/length, sy/length, sz/length);
+}
+
+
+void render_lamps_off(void) {
+    lamps = 0;
+    gl.Uniform1i(model_lamps, 0);
+}
+
+
+void render_lamp(float x, float y, float z, float r, float g, float b) {
+    const float *m = matrix_current()->m;
+    float scale = sqrtf(m[0]*m[0] + m[1]*m[1] + m[2]*m[2]);
+
+    if (lamps == MAXLAMPS) return;
+    gl.Uniform4f(model_lamp_place + lamps,
+                 m[0]*x + m[4]*y + m[8]*z + m[12],
+                 m[1]*x + m[5]*y + m[9]*z + m[13],
+                 m[2]*x + m[6]*y + m[10]*z + m[14],
+                 LAMPREACH * scale);
+    gl.Uniform3f(model_lamp_color + lamps, r, g, b);
+    gl.Uniform1i(model_lamps, ++lamps);
+}
+
+
 void render_triangles(int first_index, int index_count) {
     matrix m;
 
     matrix_multiply(&m, &projection, matrix_current());
     gl.UniformMatrix4fv(model_matrix, 1, GL_FALSE, m.m);
+    gl.UniformMatrix4fv(model_view, 1, GL_FALSE, matrix_current()->m);
     gl.DrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT,
                     (const void *) (first_index * sizeof(Uint32)));
 }
@@ -312,6 +621,7 @@ void render_triangles(int first_index, int index_count) {
 void render_picture(const void *pixels, int pixel_w, int pixel_h, float w, float h) {
     matrix m;
 
+    gl.BindTexture(GL_TEXTURE_2D, picture_texture);
     if (pixel_w != picture_w || pixel_h != picture_h) {
         gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, pixel_w, pixel_h, 0,
                       GL_RGBA, GL_UNSIGNED_BYTE, pixels);
