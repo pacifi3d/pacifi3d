@@ -143,7 +143,10 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 ## Credits
 
 - **Pacifi3D** — Fosters (c) 2005
-- **Pac-Man emulation code** — [MAMEdev](http://www.mame.net)
+- **ROM names and checksums** — [MAME](https://www.mamedev.org)
 - **Z80 emulator** — [jgz80](https://github.com/carmiker/jgz80) by Nicolas Allemand, Rupert Carmichael and rofl0r, under the [MIT license](src/jgz80/LICENSE)
-- **SDL library** — [Sam Lantinga et al.](http://www.libsdl.org)
-- **Pac-Man** — (c) 1980 [Namco Limited](http://www.namco.com)
+- **ZIP decompression** — [puff](https://github.com/madler/zlib/tree/master/contrib/puff) by Mark Adler, from zlib, under the zlib license
+- **SDL library** — [Sam Lantinga et al.](https://www.libsdl.org)
+- **Pac-Man** — (c) 1980 Namco Limited, now [Bandai Namco Entertainment](https://www.bandainamcoent.com)
+
+Versions up to 0.4.1 used sound and video code from MAME, and Marat Fayzullin's Z80 emulator.

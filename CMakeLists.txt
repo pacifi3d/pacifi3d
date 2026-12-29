@@ -72,6 +72,7 @@ set(PACIFI3D_SOURCES
     src/wsg.c
     src/zip.c
     src/jgz80/z80.c      # https://github.com/carmiker/jgz80 at 15762e3, unchanged
+    src/puff/puff.c      # https://github.com/madler/zlib contrib/puff at v1.4, unchanged
     "${ICON_HEADER}"
 )
 

@@ -11,13 +11,13 @@
 //-- Variables --------------------------------------------------------------
 Uint8		memory[0x10000];
 Uint8           soundprom[0x200];
-int		videoram_size=0x400;
-int		spriteram_size=0x10;
-Uint8           dirtybuffer[0x400];
-Uint8         * videoram=&memory[0x4000];
-Uint8         * colorram=&memory[0x4400];
-Uint8	      * spriteram=&memory[0x4ff0];
-Uint8         * spriteram_2=&memory[0x5060];
+
+/* video hardware */
+const Uint8 *const tile_numbers     = &memory[0x4000];
+const Uint8 *const tile_colors      = &memory[0x4400];
+const Uint8 *const sprite_shapes    = &memory[0x4ff0];
+const Uint8 *const sprite_positions = &memory[0x5060];
+bool            tile_changed[TILE_PLACES];
 
 typedef Uint8 (*readhandler)(int Addr);
 typedef void (*writehandler)(int Addr,Uint8 Value);
@@ -30,9 +30,8 @@ writehandler writemem[0x10000];
 Uint8 memory_r (int Addr);
 /* write functions */
 void memory_w (int Addr,Uint8 Value);
-void MWA_NOP (int Addr,Uint8 Value);
-void videoram_w (int Addr,Uint8 Value);
-void colorram_w (int Addr,Uint8 Value);
+void ignore_w (int Addr,Uint8 Value);
+void tile_w (int Addr,Uint8 Value);
 void sound_enable_w (int Addr,Uint8 Value);
 void sound_w (int Addr,Uint8 Value);
 
@@ -57,11 +56,9 @@ void memory_init(void)
     }
     
     /* video hardware */
-    for(i=0x0000;i<=0x03ff;i++) {
-        writemem[i+0x4000]=videoram_w;
-        writemem[i+0x4400]=colorram_w;
-        writemem[i+0xc000]=videoram_w;
-        writemem[i+0xc400]=colorram_w;
+    for(i=0; i<2*TILE_PLACES; i++) {
+        writemem[0x4000+i]=tile_w;
+        writemem[0xc000+i]=tile_w;      /* the same memory */
     }
     
     /* sound hardware */
@@ -71,8 +68,8 @@ void memory_init(void)
     }
     
     /* other */
-    writemem[0x5002]=MWA_NOP;
-    writemem[0xffff]=MWA_NOP;
+    writemem[0x5002]=ignore_w;
+    writemem[0xffff]=ignore_w;
 }
 
 
@@ -85,26 +82,21 @@ Uint8 memory_r(int Addr)
 
 
 /* Memory Write Functions */
-void MWA_NOP (int Addr, Uint8 Value) {return;}
+void ignore_w (int Addr, Uint8 Value) {return;}
 
 void memory_w (int Addr, Uint8 Value) {
     memory[(int)Addr]=Value;
 }
 
-void videoram_w (int Addr, Uint8 Value) {
-    Addr&=0x3ff;
-    if (videoram[Addr]!=Value) {
-	dirtybuffer[Addr]=1;
-        videoram[Addr]=Value;
-    }
-}
+/* The number of the tile in each place is followed by the color of each. Keep
+ * track of which places need drawing again. */
+void tile_w (int Addr, Uint8 Value) {
+    int offset = Addr % (2*TILE_PLACES);
+    Uint8 *old = &memory[0x4000 + offset];
 
-void colorram_w (int Addr, Uint8 Value) {
-    Addr=(Addr - 0x400)&0x3ff;
-    if (colorram[Addr]!=Value) {
-	dirtybuffer[Addr]=1;
-        colorram[Addr]=Value;
-    }
+    if (*old == Value) return;
+    *old = Value;
+    tile_changed[offset % TILE_PLACES] = true;
 }
 
 void sound_enable_w (int Addr,Uint8 Value) {
