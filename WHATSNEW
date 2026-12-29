@@ -15,7 +15,8 @@ Unreleased:
 - First person and chase views change to third person when there is
   no maze, so that cutscenes can be seen.
 - Fixed the fruit at the bottom of the screen in later levels.
-- Start with --cutscene 1, 2 or 3 to see a cutscene.
+- Start with --cutscene 1, 2 or 3 to see a cutscene, or --help to
+  see what else can be given.
 
 
 2026-12-28: Pacifi3D 0.4.1

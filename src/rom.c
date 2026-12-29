@@ -755,7 +755,7 @@ void load_game(const char *name) {
     free_rom_sources();
     snprintf(message, sizeof(message),
              "Unknown romset: %s\n\nSupported sets are:\n"
-             "puckman, puckmana, puckmanf, pacman, pacmanf, puckmod, pacmod, "
-             "hangly, hangly2, hangly3, newpuckx", name);
+             GAMES_1 " "
+             GAMES_2, name);
     rom_error(message);
 }

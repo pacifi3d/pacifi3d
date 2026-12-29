@@ -69,7 +69,7 @@ The view, lighting style, fullscreen and the tilt of the maze are remembered for
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`
 - **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
 
-To go straight to one of the cutscenes between levels, start with `--cutscene 1`, `2` or `3`. The game carries on from there afterwards. Cutscenes and title screens are always shown in third person or classic view.
+Use `--help` to see what can be given on the command line. To go straight to one of the cutscenes between levels, use `--cutscene 1`, `2` or `3`. The game carries on from there afterwards. Cutscenes and title screens are always shown in third person or classic view.
 
 ## Building
 

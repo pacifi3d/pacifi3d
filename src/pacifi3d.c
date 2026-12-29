@@ -17,6 +17,7 @@
 #include "icon.h"
 #include "rom.h"
 #include "cutscene.h"
+#include "options.h"
 
 
 
@@ -40,22 +41,7 @@ void pacman_shutdown(void);
 int main(int argc, char* argv[])
 {
     SDL_Surface *icon_surface;
-    const char *game = "puckman";
-    int i;
-
-    if (argc > 1 && !strcmp(argv[1], "--version")) {
-        puts("Pacifi3D " PACIFI3D_VERSION);
-        return 0;
-    }
-
-    for (i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--cutscene")) {
-            game = argv[i];
-        } else if (++i == argc || !cutscene_choose(argv[i])) {
-            fputs("Use --cutscene 1, 2 or 3\n", stderr);
-            return 1;
-        }
-    }
+    const char *game = options_read(argc, argv);
 
     /* Initialise SDL */
     if(!SDL_Init(SDL_INIT_GAMEPAD)) {

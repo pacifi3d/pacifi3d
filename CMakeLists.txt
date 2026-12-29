@@ -60,6 +60,7 @@ set(PACIFI3D_SOURCES
     src/memory.c
     src/mesh.c
     src/namco.c
+    src/options.c
     src/pacifi3d.c
     src/pacman.c
     src/render.c
