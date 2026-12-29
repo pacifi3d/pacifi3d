@@ -130,6 +130,8 @@ endif()
 if(MSVC)
     target_compile_definitions(pacifi3d PRIVATE
         _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+    # without conversions between number types, as for GCC and Clang
+    target_compile_options(pacifi3d PRIVATE /W3 /wd4244 /wd4305)
     # No build time, so that the same code gives the same file
     target_link_options(pacifi3d PRIVATE /Brepro)
 elseif(MINGW)
@@ -139,6 +141,8 @@ endif()
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
     target_compile_options(pacifi3d PRIVATE
         -Wall
+        -Wextra
+        -Wno-unused-parameter
         -Wno-sign-compare
         -Wunused
         -Wpointer-arith
