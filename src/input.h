@@ -18,6 +18,7 @@ void input_shutdown(void);
 
 void processEvents(void);
 void input_direction(int);
+void input_start(bool down);
 
 Uint8 input_port_0_r (int Addr);
 Uint8 input_port_1_r (int Addr);

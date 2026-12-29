@@ -8,6 +8,15 @@ Unreleased:
 - Remembers the view, lighting, fullscreen and tilt of the maze.
 - Alt+Enter and the maximize button also switch to fullscreen.
 - Escape leaves fullscreen, and no longer quits. Use Alt+F4 instead.
+- All of the cutscenes are now 3D, with a giant Pac-Man, a torn and
+  mended ghost, and what is under its sheet.
+- Pupils on the ghosts' eyes.
+- Ghosts stand on the floor, level with Pac-Man.
+- First person and chase views change to third person when there is
+  no maze, so that cutscenes can be seen.
+- Fixed the fruit at the bottom of the screen in later levels.
+- Start with --cutscene 1, 2 or 3 to see a cutscene, or --help to
+  see what else can be given.
 
 
 2026-12-28: Pacifi3D 0.4.1

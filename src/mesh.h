@@ -35,6 +35,10 @@ void mesh_vertex3fv(const float *v);
 /* a whole sphere, does not need mesh_begin */
 void mesh_sphere(float x, float y, float z, float radius, int slices, int stacks);
 
+/* any curved surface: place gives a point for u and v, which both go from 0 to 1 */
+typedef void (*mesh_place)(float u, float v, float *point);
+void mesh_surface(mesh_place place, int across, int down);
+
 void mesh_upload(void);
 void mesh_draw(int model);
 

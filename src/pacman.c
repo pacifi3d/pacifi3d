@@ -136,12 +136,13 @@ int construct_pacman (void) {
 }
 
 
-void draw_pacman (int sprite, int color) {
+/* yellow is a different one of the sprite's four colors for the giant */
+static void draw_model (int sprite, const float *yellow) {
     matrix_push();
     matrix_rotate(turn_z[sprite],0.0,0.0,1.0);
     matrix_rotate(turn_y[sprite],0.0,1.0,0.0);
 
-    COLORGL(3);
+    render_color(yellow[0],yellow[1],yellow[2]);
     mesh_draw(pacman_models[sprite]);
 
     /* temporarily color red */
@@ -151,11 +152,27 @@ void draw_pacman (int sprite, int color) {
     matrix_pop();
 }
 
-void draw_big_pacman (int sprite, int color) {
-    matrix_push();
-    matrix_scale(2.0,2.0,2.0);
-    draw_pacman(sprite, color);
-    matrix_pop();
+void draw_pacman (int sprite, int color) {
+    draw_model(sprite, glcolors[color+3]);
 }
 
 
+/* from the middle of one of the four sprites to the middle of the giant */
+void big_pacman_middle (int sprite, float *x, float *y) {
+    *x = (sprite & 1) ? -RADIUS : RADIUS;     /* top left, top right, */
+    *y = (sprite & 2) ? RADIUS : -RADIUS;     /* bottom left, bottom right */
+}
+
+void draw_big_pacman (int sprite, int color) {
+    /* wide, narrow and whole, the same as the regular one */
+    static const int same[] = {44, 46, 48};
+    float x, y;
+
+    big_pacman_middle(sprite, &x, &y);
+
+    matrix_push();
+    matrix_translate(x,y,RADIUS);       /* stands on the same floor */
+    matrix_scale(2.0,2.0,2.0);
+    draw_model(same[(sprite - 16) / 4], glcolors[color+1]);
+    matrix_pop();
+}

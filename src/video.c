@@ -440,7 +440,10 @@ void video_dec_tile(void) {
 
     93-95 = PTS (title screen)
 
-    160-163 apple
+    96-109 = nail and torn cloth in the second cutscene
+
+    144-175 = fruit, four tiles each: cherry, strawberry, orange, bell,
+              apple, melon, Galaxian, key
 
     176-181 = ghosts on title screen
 
@@ -482,7 +485,7 @@ static char textlayer[256]={
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 112-127 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 128-143 */
     1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 144-159 */
-    1,1,1,1, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 160-175 */
+    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 160-175 */
     1,1,1,1, 1,1,0,0, 0,0,0,0, 0,0,0,0,            /* 176-191 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 192-207 */
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 208-223 */
@@ -490,10 +493,44 @@ static char textlayer[256]={
     0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0             /* 240-255 */
 };
 
-static int wall_count;   /* tiles of maze in this frame */
+/* These are worked out from the video memory at the start of each frame, rather
+ * than from the game's own, so that they suit other versions of the game */
+static bool maze_shown;
+static int view;             /* usually display_mode */
+
+static bool big_pacman_done;
+
+static bool is_wall(int tile) {
+    return tile != 64 && tile < 252 && !textlayer[tile] &&
+           tile != 16 && tile != 20 && !IS_NAIL(tile);
+}
+
+
+/* one wall is enough, as other screens have none */
+static bool has_maze(void) {
+    int offs;
+
+    for (offs = 0; offs < videoram_size; offs++) {
+        if (is_wall(videoram[offs])) return true;
+    }
+    return false;
+}
+
+
+/* Title screens and cutscenes have no maze. Views from inside it make no sense
+ * there, as they would miss most of what happens. */
+static void choose_view(void) {
+    view = display_mode;
+
+    /* only these need to know, the second for its floor */
+    maze_shown = (view >= FIRST_PERSON || style == STYLE_NIGHT) && has_maze();
+
+    if (view >= FIRST_PERSON && !maze_shown) view = THIRD_PERSON;
+}
+
 
 void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
-    if (display_mode == CLASSIC) return;
+    if (view == CLASSIC) return;
     /* transparent tiles */
     if(tile==64 || tile>=252) return;
 
@@ -509,11 +546,10 @@ void drawtile3d(int tile, int color, int flipy, int flipx, int y, int x) {
       matrix_identity();
       matrix_scale(2.0/SCREENWIDTH, 2.0/SCREENWIDTH, 2.0/SCREENWIDTH);
       render_material(MATERIAL_TEXT);
-    } else if (tile==16 || tile==20) {
+    } else if (tile==16 || tile==20 || IS_NAIL(tile)) {
       render_material(MATERIAL_SPRITE);
     } else {
       render_material(MATERIAL_WALL);
-      wall_count++;
     }
     
     color*=4;
@@ -620,22 +656,29 @@ void drawsprite(int sprite, int color, int flipy, int flipx, int y, int x) {
 
 
 void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
-    if (display_mode == CLASSIC) return;
+    if (view == CLASSIC) return;
 
     if (magictile>=0 && magictile < 64) sprite=magictile;
 
     /* disable pacman for 1st person view */
-    if (display_mode == FIRST_PERSON && color == 9) return;
+    if (view == FIRST_PERSON && color == 9) return;
 
     if(color==0) return;
 
     x=SCREENWIDTH-x-16;
 
 	
-	if ((x+16)<0) return;
+	if ((x+16)<=0) return;
 	if (x>MAXX) return;
 	if (y>MAXY) return;
-	if ((y+16)<0) return;
+	if ((y+16)<=0) return;
+
+    /* Some of its sprites can be off the screen, so draw all of it with the
+     * first that isn't */
+    if (IS_BIG_PACMAN(sprite)) {
+        if (big_pacman_done) return;
+        big_pacman_done = true;
+    }
 
     color*=4;
     x=x+8-(28*4);
@@ -654,6 +697,7 @@ void drawsprite3d(int sprite, int color, int flipy, int flipx, int y, int x) {
 /* Pac-Man and the ghosts each carry a lamp of their own color */
 static void place_lamps(void) {
     int offs;
+    bool big_pacman = false;
 
     render_lamps_off();
     for (offs = 0; offs < spriteram_size; offs += 2) {
@@ -661,17 +705,24 @@ static void place_lamps(void) {
         int color = 4 * (spriteram[offs + 1] & 0x1f);
         int x = SCREENWIDTH - (spriteram_2[offs] - 31) - 16;
         int y = 272 - spriteram_2[offs + 1];
+        float dx = 0.0, dy = 0.0, z = 4.0;
         const float *rgb;
 
         if (color == 0 || x <= -16 || x > MAXX || y <= -16 || y > MAXY) continue;
         if (sprite == 28 || sprite == 29) {
             rgb = glcolors[color + 2];                      /* scared ghost */
-        } else if ((sprite >= 32 && sprite <= 39) || (sprite >= 44 && sprite <= 62)) {
+        } else if ((sprite >= 32 && sprite <= 39) || (sprite >= 44 && sprite <= 62) ||
+                   (sprite >= 8 && sprite <= 11)) {
             rgb = glcolors[color + 3];
+        } else if (IS_BIG_PACMAN(sprite) && !big_pacman) {
+            rgb = glcolors[color + 1];
+            big_pacman_middle(sprite, &dx, &dy);
+            z = 12.0;
+            big_pacman = true;
         } else {
             continue;
         }
-        render_lamp(x + 8 - 28*4, -(y + 8 - 36*4), 4.0, rgb[0], rgb[1], rgb[2]);
+        render_lamp(x + 8 - 28*4 + dx, -(y + 8 - 36*4) + dy, z, rgb[0], rgb[1], rgb[2]);
     }
 }
 
@@ -681,7 +732,7 @@ void video_emulate_video(void)
 {
     int offs;
 
-    wall_count = 0;
+    big_pacman_done = false;
     for (offs = videoram_size - 1; offs > 0; offs--)
     {
         int mx,my,sx,sy;
@@ -728,8 +779,7 @@ void video_emulate_video(void)
                  sx*8,sy*8);
     }
 
-    /* title screens and cutscenes have no maze to put a floor under */
-    if (style == STYLE_NIGHT && wall_count > 100) draw_floor();
+    if (style == STYLE_NIGHT && maze_shown) draw_floor();
 
     /* copy tile layer onto video_buffer */
     SDL_BlitSurface(tile_layer,&screenrect,video_buffer,&screenrect);
@@ -919,7 +969,7 @@ void video_pacman_view (void) {
     matrix_translate(0,0,-8.0);
 
     /* chase mode */
-    if (display_mode == CHASE_VIEW) {
+    if (view == CHASE_VIEW) {
         /* move slightly behind and up */
         matrix_translate(0,-8,-56.0);
         /* point down a little */
@@ -954,14 +1004,18 @@ void video_pacman_view (void) {
 
 void video_draw_screen (void) {
 
+  choose_view();
+
   /* Clear the color and depth buffers. */
-  render_begin(display_mode == CLASSIC ? STYLE_FLAT : style);
+  render_begin(view == CLASSIC ? STYLE_FLAT : style);
   matrix_identity();
 
   /* setup view */
   if (display_mode >= FIRST_PERSON) {
+    /* follows Pac-Man even when not used, to be in the right place afterwards */
     video_pacman_view();
-  } else if (display_mode == THIRD_PERSON) {
+  }
+  if (view == THIRD_PERSON) {
     video_isometric_view();
   }
 
@@ -973,14 +1027,14 @@ void video_draw_screen (void) {
   video_emulate_video();
   /* The whole maze is seen from further away, so its glow is smaller. Otherwise
    * it fills the paths and hides the walls. */
-  if (display_mode == THIRD_PERSON) {
+  if (view == THIRD_PERSON) {
     render_finish(1.4f, 0.25f);
   } else {
     render_finish(1.0f, 1.0f);
   }
 
   /* draw 2D pacman display */
-  if (display_mode != CLASSIC) {
+  if (view != CLASSIC) {
     matrix_identity();
     matrix_translate(-1.40f,1.00f,0.5f);
     matrix_scale(0.75f,0.75f,0.75f);

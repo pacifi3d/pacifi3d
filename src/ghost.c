@@ -19,9 +19,11 @@
 #include "mesh.h"
 
 #define RADIUS (8.0)
+#define GHOST_EYE (2.0)
 
 enum {X, Y, Z};
-static int head_model, skirt_model, eyes_model;
+int ghost_head_model, ghost_skirt_model;
+static int eyes_model, pupils_model;
 
 static float head[SLICES][STACKS][3];
 static float headnormals[SLICES][STACKS][3];
@@ -30,6 +32,50 @@ static float skirt[SLICES][3];
 static float rotate[64];
 
 extern Uint32 paldata[0x10];
+
+
+/* Part of a slightly larger ball than the eye, facing forwards, then turned to
+ * the ghost's left and tilted up. side is -1 or 1 */
+static float pupil_side, pupil_turn, pupil_tilt;
+
+static void place_pupil (float u, float v, float *p) {
+    float beta = 2.0 * M_PI * u;
+    float alpha = 0.62 * v;           /* how much of the eye it covers */
+    float x = GHOST_EYE * 1.04 * cos(alpha);
+    float y = GHOST_EYE * 1.04 * sin(alpha) * cos(beta);
+    float z = GHOST_EYE * 1.04 * sin(alpha) * sin(beta);
+
+    float ahead = x * cos(pupil_tilt) - z * sin(pupil_tilt);
+
+    p[X] = head[SLICES/15][STACKS/5][X] + ahead * cos(pupil_turn) - y * sin(pupil_turn);
+    p[Y] = pupil_side * head[SLICES/15][STACKS/5][Y] + ahead * sin(pupil_turn) + y * cos(pupil_turn);
+    p[Z] = head[SLICES/15][STACKS/5][Z] - RADIUS/8.0 + x * sin(pupil_tilt) + z * cos(pupil_tilt);
+}
+
+static void make_pupil (int side, float turn, float tilt) {
+    pupil_side = side;
+    pupil_turn = turn;
+    pupil_tilt = tilt;
+    mesh_surface(place_pupil, 24, 6);
+}
+
+/* both pupils, looking to the ghost's left and up by these angles */
+int new_pupils (float turn, float tilt) {
+    int model = mesh_new();
+
+    make_pupil(-1, turn, tilt);
+    make_pupil( 1, turn, tilt);
+    return model;
+}
+
+
+/* color is the first of the sprite's four, pupil is which of them to use */
+void draw_eyes (int pupils, int color, int pupil) {
+    COLORGL(1);
+    mesh_draw(eyes_model);
+    COLORGL(pupil);
+    mesh_draw(pupils);
+}
 
 
 int construct_ghost (void) {
@@ -54,7 +100,7 @@ int construct_ghost (void) {
     }
     
     /* draw head here */
-    head_model = mesh_new();
+    ghost_head_model = mesh_new();
     
     /* main bit of hemisphere */
     for (j=0; j<STACKS-1; j++) {
@@ -98,7 +144,7 @@ int construct_ghost (void) {
     /* the skirt is a quad strip stretching from the list of points in the
      * skirt array to the bottom row of the head */
 
-    skirt_model = mesh_new();
+    ghost_skirt_model = mesh_new();
     mesh_begin(MESH_QUAD_STRIP);
     
     for (i=0;i<SLICES;i++) {
@@ -113,10 +159,12 @@ int construct_ghost (void) {
     mesh_vertex3fv(head[0][0]);
     
     eyes_model = mesh_new();
-    mesh_sphere(head[SLICES/15][STACKS/5][X],head[SLICES/15][STACKS/5][Y],head[SLICES/15][STACKS/5][Z]-(RADIUS/8.0),2.0,SLICES,STACKS);
-    mesh_sphere(head[SLICES-(SLICES/15)][STACKS/5][X],head[SLICES-(SLICES/15)][STACKS/5][Y],head[SLICES-(SLICES/15)][STACKS/5][Z]-(RADIUS/8.0),2.0,SLICES,STACKS);
+    mesh_sphere(head[SLICES/15][STACKS/5][X],head[SLICES/15][STACKS/5][Y],head[SLICES/15][STACKS/5][Z]-(RADIUS/8.0),GHOST_EYE,SLICES,STACKS);
+    mesh_sphere(head[SLICES-(SLICES/15)][STACKS/5][X],head[SLICES-(SLICES/15)][STACKS/5][Y],head[SLICES-(SLICES/15)][STACKS/5][Z]-(RADIUS/8.0),GHOST_EYE,SLICES,STACKS);
     
-    
+
+    pupils_model = new_pupils(0.0, 0.0);
+
     rotate[32]=rotate[33]=0.0;   /* to right */
     rotate[34]=rotate[35]=90.0;  /* down */
     rotate[36]=rotate[37]=180.0; /* left */
@@ -132,23 +180,22 @@ int construct_ghost (void) {
 
 void draw_ghost (int sprite, int color) {
     matrix_push();
-    matrix_translate(0.0,0.0,0.5*RADIUS);
+    matrix_translate(0.0,0.0,GHOST_LIFT);
     
     /* rotate sprite to point in correct direction */
     matrix_rotate(rotate[sprite],0.0,0.0,-1.0);
     
     /* eyes */
-    COLORGL(1);
-    mesh_draw(eyes_model);
+    draw_eyes(pupils_model, color, 2);
 
     /* main body */
     if (colortable[color+3] != 0) {
       COLORGL(3);
-      mesh_draw(head_model);
+      mesh_draw(ghost_head_model);
       if (sprite & 0x01) {
 	matrix_rotate(360.0/16.0,0.0,0.0,1.0);
       }
-      mesh_draw(skirt_model);
+      mesh_draw(ghost_skirt_model);
     }
     matrix_pop();
     return;
@@ -160,14 +207,14 @@ void draw_ghost (int sprite, int color) {
 /* maybe use texture ?  */
 void draw_scared_ghost (int sprite, int color) {
     matrix_push();
-    matrix_translate(0.0,0.0,0.5*RADIUS);
+    matrix_translate(0.0,0.0,GHOST_LIFT);
     COLORGL(2);
-    mesh_draw(head_model);
+    mesh_draw(ghost_head_model);
     COLORGL(2);
     if (sprite & 0x01) {
       matrix_rotate(360.0/16.0,0.0,0.0,1.0);
     }
-    mesh_draw(skirt_model);
+    mesh_draw(ghost_skirt_model);
     matrix_pop();
     return;
 }

@@ -53,12 +53,14 @@ find_library(MATH_LIBRARY m)
 
 # --- Main executable ---
 set(PACIFI3D_SOURCES
+    src/cutscene.c
     src/ghost.c
     src/input.c
     src/matrix.c
     src/memory.c
     src/mesh.c
     src/namco.c
+    src/options.c
     src/pacifi3d.c
     src/pacman.c
     src/render.c
@@ -66,6 +68,7 @@ set(PACIFI3D_SOURCES
     src/settings.c
     src/sound.c
     src/streams.c
+    src/torn.c
     src/video.c
     src/video3d.c
     src/zip.c
