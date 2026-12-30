@@ -21,9 +21,9 @@
 
 /* how vertices join up */
 typedef enum {
-    MESH_QUADS,          /* every four make a separate quad */
-    MESH_QUAD_STRIP,     /* every two make a quad with the two before */
-    MESH_TRIANGLE_FAN    /* triangles that all share the first vertex */
+    MESH_QUADS,       /* every four make a separate quad */
+    MESH_QUAD_STRIP,  /* every two make a quad with the two before */
+    MESH_TRIANGLE_FAN /* triangles that all share the first vertex */
 } mesh_shape;
 
 /* start a new model, and finish the last one */

@@ -10,24 +10,24 @@
  */
 
 #define _GNU_SOURCE
-#include <sys/mman.h>
 #include <stdio.h>
+#include <sys/mman.h>
+
 #include "../src/zip.c"
 
 #define SPACE 65536
-#define PAGE  4096
+#define PAGE 4096
 
 static uint8_t *guarded(void) {
-    uint8_t *space = mmap(NULL, SPACE + PAGE, PROT_READ | PROT_WRITE,
-                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    uint8_t *space =
+        mmap(NULL, SPACE + PAGE, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
 
     if (space == MAP_FAILED || mprotect(space + SPACE, PAGE, PROT_NONE) != 0) exit(2);
-    return space + SPACE;       /* the end */
+    return space + SPACE; /* the end */
 }
 
-
 int main(int argc, char *argv[]) {
-    uint32_t header[3];         /* size, compressed size, whether it's good */
+    uint32_t header[3]; /* size, compressed size, whether it's good */
     uint8_t *in_end = guarded(), *out_end = guarded();
     static uint8_t expected[SPACE];
     FILE *file = argc > 1 ? fopen(argv[1], "rb") : NULL;

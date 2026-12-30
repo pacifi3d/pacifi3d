@@ -7,51 +7,49 @@
  * Choices remembered between games.
  */
 
+#include "settings.h"
+
 #include <SDL3/SDL.h>
 #include <stdio.h>
+
 #include "render.h"
-#include "settings.h"
 #include "video.h"
 
 const char *const style_names[MAX_STYLES] = {
-    [STYLE_FLAT] = "flat",
-    [STYLE_SHADED] = "shaded",
-    [STYLE_SHINY] = "shiny",
-    [STYLE_NIGHT] = "night",
-    [STYLE_NEON] = "neon"
+    [STYLE_FLAT] = "flat",   [STYLE_SHADED] = "shaded", [STYLE_SHINY] = "shiny",
+    [STYLE_NIGHT] = "night", [STYLE_NEON] = "neon",
 };
 const char *const view_names[MAX_VIEWS] = {
     [CLASSIC] = "classic",
     [THIRD_PERSON] = "third",
     [FIRST_PERSON] = "first",
-    [CHASE_VIEW] = "chase"
+    [CHASE_VIEW] = "chase",
 };
 static const char *const switch_names[2] = {"off", "on"};
 static const char *const coins_names[MAX_COINS] = {
     [COINS_FREE] = "free",
     [COINS_1] = "1",
     [COINS_HALF] = "half",
-    [COINS_2] = "2"
+    [COINS_2] = "2",
 };
 static const char *const lives_names[MAX_LIVES] = {
     [LIVES_1] = "1",
     [LIVES_2] = "2",
     [LIVES_3] = "3",
-    [LIVES_5] = "5"
+    [LIVES_5] = "5",
 };
 static const char *const bonus_names[MAX_BONUS] = {
     [BONUS_10000] = "10000",
     [BONUS_15000] = "15000",
     [BONUS_20000] = "20000",
-    [BONUS_NONE] = "none"
+    [BONUS_NONE] = "none",
 };
 static const char *const difficulty_names[MAX_DIFFICULTY] = {
     [HARD] = "hard",
-    [NORMAL] = "normal"
+    [NORMAL] = "normal",
 };
 
-static char saved[256];     /* what the file holds */
-
+static char saved[256]; /* what the file holds */
 
 /* where the file is, with something added to its name */
 static bool settings_path(char *path, size_t size, const char *extra) {
@@ -61,30 +59,27 @@ static bool settings_path(char *path, size_t size, const char *extra) {
     if (folder == NULL) return false;
     length = SDL_snprintf(path, size, "%ssettings.txt%s", folder, extra);
     SDL_free(folder);
-    return length > 0 && (size_t) length < size;
+    return length > 0 && (size_t)length < size;
 }
-
 
 static void settings_write(const settings *s, char *text, size_t size) {
-    SDL_snprintf(text, size, "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\n"
+    SDL_snprintf(text, size,
+                 "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\n"
                  "coins=%s\nlives=%s\nbonus=%s\ndifficulty=%s\n",
-                 style_names[s->style], view_names[s->view], switch_names[s->fullscreen],
-                 s->tilt, s->turn,
-                 coins_names[s->arcade.coins], lives_names[s->arcade.lives],
+                 style_names[s->style], view_names[s->view], switch_names[s->fullscreen], s->tilt,
+                 s->turn, coins_names[s->arcade.coins], lives_names[s->arcade.lives],
                  bonus_names[s->arcade.bonus], difficulty_names[s->arcade.difficulty]);
 }
-
 
 /* the position of a name in a list, or otherwise if it isn't there */
 static int find_name(const char *name, const char *const *names, int count, int otherwise) {
     int i;
 
-    for (i=0; i<count; i++) {
+    for (i = 0; i < count; i++) {
         if (!SDL_strcasecmp(name, names[i])) return i;
     }
     return otherwise;
 }
-
 
 static float find_number(const char *text, float lowest, float highest, float otherwise) {
     char *end;
@@ -92,9 +87,8 @@ static float find_number(const char *text, float lowest, float highest, float ot
 
     /* written so that "not a number" is turned down too */
     if (end == text || *end != '\0' || !(number >= lowest && number <= highest)) return otherwise;
-    return (float) number;
+    return (float)number;
 }
-
 
 void settings_load(settings *s) {
     char path[1024];
@@ -130,14 +124,13 @@ void settings_load(settings *s) {
         } else if (!SDL_strcasecmp(line, "bonus")) {
             s->arcade.bonus = find_name(value, bonus_names, MAX_BONUS, s->arcade.bonus);
         } else if (!SDL_strcasecmp(line, "difficulty")) {
-            s->arcade.difficulty = find_name(value, difficulty_names, MAX_DIFFICULTY,
-                                             s->arcade.difficulty);
+            s->arcade.difficulty =
+                find_name(value, difficulty_names, MAX_DIFFICULTY, s->arcade.difficulty);
         }
     }
     SDL_free(text);
     settings_write(s, saved, sizeof(saved));
 }
-
 
 void settings_save(const settings *s) {
     char path[1024], new_path[1024];
@@ -152,8 +145,7 @@ void settings_save(const settings *s) {
     /* write a new file first, so the old one is safe if that goes wrong */
     if (!settings_path(path, sizeof(path), "") ||
         !settings_path(new_path, sizeof(new_path), ".new") ||
-        !SDL_SaveFile(new_path, text, SDL_strlen(text)) ||
-        !SDL_RenamePath(new_path, path)) {
+        !SDL_SaveFile(new_path, text, SDL_strlen(text)) || !SDL_RenamePath(new_path, path)) {
         fprintf(stderr, "Could not save settings: %s\n", SDL_GetError());
     }
 }

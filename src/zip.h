@@ -33,7 +33,6 @@ void zip_close(zip_archive *za);
 
 /* Read and decompress a single entry into out (must be entry->uncomp_size bytes).
  * Supports STORE (0) and DEFLATE (8). Returns 0 on success, -1 on error. */
-int zip_read_entry(const zip_archive *za, const zip_entry *entry,
-                   uint8_t *out, size_t out_size);
+int zip_read_entry(const zip_archive *za, const zip_entry *entry, uint8_t *out, size_t out_size);
 
 #endif /* _ZIP_H */

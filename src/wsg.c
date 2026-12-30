@@ -28,9 +28,9 @@
 #define WAVELENGTH 32
 #define COUNTERBITS 20
 #define COUNTERMASK ((1u << COUNTERBITS) - 1)
-#define WAVESHIFT 15              /* leaves the top 5 bits of the counter */
+#define WAVESHIFT 15 /* leaves the top 5 bits of the counter */
 
-#define CHIPRATE 96000            /* the Z80's 3.072MHz clock / 32 */
+#define CHIPRATE 96000 /* the Z80's 3.072MHz clock / 32 */
 #define STEPS (CHIPRATE / WSG_RATE)
 
 /* Waveforms go from 0 to 15, so are 8 at most from the middle, and volumes go
@@ -49,18 +49,13 @@ static Voice voices[VOICES];
 static bool enabled;
 static const Uint8 *waveforms;
 
-
 void wsg_init(const Uint8 *waves) {
     waveforms = waves;
     enabled = false;
     SDL_zeroa(voices);
 }
 
-
-void wsg_enable(bool on) {
-    enabled = on;
-}
-
+void wsg_enable(bool on) { enabled = on; }
 
 /* change 4 of the bits in a number */
 static void set_nibble(Uint32 *number, int nibble, Uint8 value) {
@@ -68,7 +63,6 @@ static void set_nibble(Uint32 *number, int nibble, Uint8 value) {
 
     *number = (*number & ~(0xfu << shift)) | ((Uint32)value << shift);
 }
-
 
 void wsg_write(int reg, Uint8 value) {
     bool second_half = reg >= 0x10;
@@ -79,14 +73,14 @@ void wsg_write(int reg, Uint8 value) {
 
     value &= 0x0f;
     if (place == 5 * v + 5) {
-        if (second_half) voice->volume = value;
-        else             voice->waveform = value & 7;
+        if (second_half)
+            voice->volume = value;
+        else
+            voice->waveform = value & 7;
     } else {
-        set_nibble(second_half ? &voice->frequency : &voice->counter,
-                   place - 5 * v, value);
+        set_nibble(second_half ? &voice->frequency : &voice->counter, place - 5 * v, value);
     }
 }
-
 
 void wsg_generate(Sint16 *samples, int count) {
     int i, step, v;

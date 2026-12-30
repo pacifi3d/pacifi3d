@@ -1,0 +1,5 @@
+# Used by tools/format.py. Google's style, with what this code already had.
+BasedOnStyle: Google
+IndentWidth: 4
+ColumnLimit: 100
+PointerAlignment: Right

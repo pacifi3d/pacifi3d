@@ -28,7 +28,7 @@ const matrix *matrix_current(void);
 
 /* result must not be a or b */
 void matrix_multiply(matrix *result, const matrix *a, const matrix *b);
-void matrix_frustum(matrix *result, float left, float right, float bottom, float top,
-                    float near_z, float far_z);
+void matrix_frustum(matrix *result, float left, float right, float bottom, float top, float near_z,
+                    float far_z);
 
 #endif /* MATRIX_H */

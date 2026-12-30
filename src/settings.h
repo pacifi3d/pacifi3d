@@ -14,23 +14,23 @@
 #include <SDL3/SDL.h>
 
 /* Switches on the arcade board. The values are what the game reads. */
-enum {COINS_FREE, COINS_1, COINS_HALF, COINS_2, MAX_COINS};   /* for a credit */
-enum {LIVES_1, LIVES_2, LIVES_3, LIVES_5, MAX_LIVES};
-enum {BONUS_10000, BONUS_15000, BONUS_20000, BONUS_NONE, MAX_BONUS};
-enum {HARD, NORMAL, MAX_DIFFICULTY};
+enum { COINS_FREE, COINS_1, COINS_HALF, COINS_2, MAX_COINS }; /* for a credit */
+enum { LIVES_1, LIVES_2, LIVES_3, LIVES_5, MAX_LIVES };
+enum { BONUS_10000, BONUS_15000, BONUS_20000, BONUS_NONE, MAX_BONUS };
+enum { HARD, NORMAL, MAX_DIFFICULTY };
 
 typedef struct {
     int coins;
     int lives;
-    int bonus;           /* score for an extra life */
+    int bonus; /* score for an extra life */
     int difficulty;
 } arcade_settings;
 
 typedef struct {
-    int style;           /* render_style_type */
-    int view;            /* enum views */
+    int style; /* render_style_type */
+    int view;  /* enum views */
     bool fullscreen;
-    float tilt, turn;    /* of the maze, in degrees */
+    float tilt, turn; /* of the maze, in degrees */
     arcade_settings arcade;
 } settings;
 
