@@ -59,6 +59,8 @@ static void finish(void) {
 
 
 bool cutscene_skip(void) {
+    Uint8 state;
+
     if (step == OFF) return false;
 
     if (++frames > MAXFRAMES) {
@@ -69,9 +71,11 @@ bool cutscene_skip(void) {
 
     switch (step) {
         case DEMO_WAIT:
-            settled = memory[MAINSTATE] == DEMO ? settled + 1 : 0;
+            /* free play goes straight to waiting for start */
+            state = memory[MAINSTATE];
+            settled = (state == DEMO || state == COININ) ? settled + 1 : 0;
             if (settled >= SETTLED) {
-                memory[CREDITS] = 1;
+                if (state == DEMO) memory[CREDITS] = 1;
                 step = START_WAIT;
             }
             break;

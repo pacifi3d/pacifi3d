@@ -27,6 +27,28 @@ const char *const view_names[MAX_VIEWS] = {
     [CHASE_VIEW] = "chase"
 };
 static const char *const switch_names[2] = {"off", "on"};
+static const char *const coins_names[MAX_COINS] = {
+    [COINS_FREE] = "free",
+    [COINS_1] = "1",
+    [COINS_HALF] = "half",
+    [COINS_2] = "2"
+};
+static const char *const lives_names[MAX_LIVES] = {
+    [LIVES_1] = "1",
+    [LIVES_2] = "2",
+    [LIVES_3] = "3",
+    [LIVES_5] = "5"
+};
+static const char *const bonus_names[MAX_BONUS] = {
+    [BONUS_10000] = "10000",
+    [BONUS_15000] = "15000",
+    [BONUS_20000] = "20000",
+    [BONUS_NONE] = "none"
+};
+static const char *const difficulty_names[MAX_DIFFICULTY] = {
+    [HARD] = "hard",
+    [NORMAL] = "normal"
+};
 
 static char saved[256];     /* what the file holds */
 
@@ -44,9 +66,12 @@ static bool settings_path(char *path, size_t size, const char *extra) {
 
 
 static void settings_write(const settings *s, char *text, size_t size) {
-    SDL_snprintf(text, size, "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\n",
+    SDL_snprintf(text, size, "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\n"
+                 "coins=%s\nlives=%s\nbonus=%s\ndifficulty=%s\n",
                  style_names[s->style], view_names[s->view], switch_names[s->fullscreen],
-                 s->tilt, s->turn);
+                 s->tilt, s->turn,
+                 coins_names[s->arcade.coins], lives_names[s->arcade.lives],
+                 bonus_names[s->arcade.bonus], difficulty_names[s->arcade.difficulty]);
 }
 
 
@@ -98,6 +123,15 @@ void settings_load(settings *s) {
             s->tilt = find_number(value, MINTILT, MAXTILT, s->tilt);
         } else if (!SDL_strcasecmp(line, "turn")) {
             s->turn = find_number(value, MINTURN, MAXTURN, s->turn);
+        } else if (!SDL_strcasecmp(line, "coins")) {
+            s->arcade.coins = find_name(value, coins_names, MAX_COINS, s->arcade.coins);
+        } else if (!SDL_strcasecmp(line, "lives")) {
+            s->arcade.lives = find_name(value, lives_names, MAX_LIVES, s->arcade.lives);
+        } else if (!SDL_strcasecmp(line, "bonus")) {
+            s->arcade.bonus = find_name(value, bonus_names, MAX_BONUS, s->arcade.bonus);
+        } else if (!SDL_strcasecmp(line, "difficulty")) {
+            s->arcade.difficulty = find_name(value, difficulty_names, MAX_DIFFICULTY,
+                                             s->arcade.difficulty);
         }
     }
     SDL_free(text);

@@ -104,6 +104,7 @@ static void get_settings( settings *s )
     s->fullscreen = fullscreen;
     s->tilt = rotx;
     s->turn = rotz;
+    s->arcade = arcade;
 }
 
 
@@ -127,6 +128,7 @@ static void load_settings( void )
     fullscreen = s.fullscreen;
     rotx = s.tilt;
     rotz = s.turn;
+    arcade = s.arcade;
 }
 
 
