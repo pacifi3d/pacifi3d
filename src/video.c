@@ -30,8 +30,6 @@
 #define TOTAL_COLORS 0x80
 #define PACMAN_COLOR 9
 
-/*-- Imported Variables ------------------------------------------------------*/
-
 /*-- Global Variables --------------------------------------------------------*/
 Uint8 tilerom[0x1000];
 Uint8 spriterom[0x1000];
@@ -49,39 +47,29 @@ Uint8 tiles[256][8][8];
 Uint8 sprites[64][16][16];
 
 SDL_Window *window;
-SDL_Surface *video_buffer;
-SDL_Surface *tile_layer;
+static SDL_Surface *video_buffer;
+static SDL_Surface *tile_layer;
 
-SDL_Rect screenrect = {0, 0, SCREENWIDTH, SCREENHEIGHT};
+static SDL_Rect screenrect = {0, 0, SCREENWIDTH, SCREENHEIGHT};
 
 int display_mode = THIRD_PERSON;
 static int style = STYLE_SHADED;
 static bool fullscreen = false;
 static float rotx = -50.0f; /* tilt and turn of the maze */
 static float rotz = -25.0f;
-int snap_no = 0;
+static int snap_no = 0;
 
 /* size of the window in pixels */
 static int width = 0;
 static int height = 0;
 
-int magictile = 255;
+static int magictile = 255;
 
 /*-- Function Prototypes -----------------------------------------------------*/
-int video_init(void);
-void snapshot_init(void);
-void video_palette_init(void);
-void video_tile_init(void);
-void video_sprite_init(void);
-
-void video_shutdown(void);
-void video_fullscreen_toggle(void);
-
-void incframeskip(void);
-
-void video_draw_screen(void);
-void video_save_snapshot(void);
-void video_setup(void);
+static void snapshot_init(void);
+static void video_palette_init(void);
+static void video_tile_init(void);
+static void video_sprite_init(void);
 
 /*----------------------------------------------------------------------------*/
 static void video_error(const char *message) {
@@ -280,7 +268,7 @@ static int brightness(int bits) {
 /* The first PROM has 32 colors of which 16 are used, with bits BBGGGRRR. Blue
  * doesn't have the weakest resistor. The second PROM chooses four of those
  * colors for each of the color numbers used by tiles and sprites. */
-void video_palette_init(void) {
+static void video_palette_init(void) {
     const Uint8 *choices = prom + 0x20;
     int i, j;
 
@@ -317,7 +305,7 @@ static int strip_pixel(const Uint8 *strip, int up, int column) {
 }
 
 /* two strips, with the bottom one first */
-void video_tile_init(void) {
+static void video_tile_init(void) {
     int tile, up, column;
 
     for (tile = 0; tile < 256; tile++) {
@@ -493,7 +481,7 @@ static void drawtile3d(int tile, int color, int x, int y) {
 
 /* The right half of each sprite is stored first. From the bottom, its strips
  * are in the order 0, 3, 2, 1. */
-void video_sprite_init(void) {
+static void video_sprite_init(void) {
     int sprite, up, column;
 
     for (sprite = 0; sprite < 64; sprite++) {
@@ -657,7 +645,7 @@ static int tile_address(int column, int row) {
     return 32 * from_right + row - 2;
 }
 
-void video_emulate_video(void) {
+static void video_emulate_video(void) {
     int column, row, i;
 
     big_pacman_done = false;
@@ -689,7 +677,7 @@ void video_emulate_video(void) {
     }
 }
 
-void drawpacman2D(void) {
+static void drawpacman2D(void) {
     if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
     render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
     if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
@@ -703,7 +691,7 @@ void video_mouse_rot(float xrel, float yrel) {
     rotz = SDL_clamp(rotz, MINTURN, MAXTURN);
 }
 
-void video_isometric_view(void) {
+static void video_isometric_view(void) {
     /* setup isometric view */
     matrix_identity();
     matrix_translate(0.0, 0.0, -2.75);
@@ -731,7 +719,7 @@ static float playerx = 0.0;
 static float playery = 0.0;
 static float direction = -90.0;
 static float playerheight = -8.0;
-void video_pacman_view(void) {
+static void video_pacman_view(void) {
     SpriteInfo pacman;
     int i;
 
@@ -870,7 +858,7 @@ void video_draw_screen(void) {
 #define SNAP_SAVE SDL_SaveBMP
 #endif
 
-void snapshot_init(void) {
+static void snapshot_init(void) {
     /* This function sets up snapshot number */
     char filename[30];
     FILE *fp;

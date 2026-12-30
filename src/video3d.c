@@ -8,16 +8,10 @@
 
 #include "mesh.h"
 
-/* tile pixels array */
-extern Uint8 tiles[256][8][8];
-extern Uint8 sprites[64][16][16];
-extern Uint32 paldata[0x10];
-extern int magictile;
-
 typedef void (*draw_gl_obj)(int num, int color);
 
-draw_gl_obj tileptr[256];
-draw_gl_obj spriteptr[64];
+static draw_gl_obj tileptr[256];
+static draw_gl_obj spriteptr[64];
 
 static int pill_model;
 static int powerpill_model;
@@ -28,7 +22,7 @@ static int floor_model;
 static int extrudedtiles[256][4];
 static int extrudedsprites[64][4];
 
-void blank(int tile, int color) { return; }
+static void blank(int tile, int color) { return; }
 
 static void init_pill(void) {
     pill_model = mesh_new();
@@ -57,19 +51,19 @@ void draw_floor(void) {
     mesh_draw(floor_model);
 }
 
-void pill(int tile, int color) {
+static void pill(int tile, int color) {
     if (colortable[color + 1] == 0) return; /* blinked off */
     COLORGL(1);
     mesh_draw(pill_model);
 }
 
-void powerpill(int tile, int color) {
+static void powerpill(int tile, int color) {
     if (colortable[color + 1] == 0) return; /* blinked off */
     COLORGL(1);
     mesh_draw(powerpill_model);
 }
 
-void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
+static void draw_box(int ix1, int ix2, int iy1, int iy2, int radius) {
     float x1, x2, y1, y2, z1, z2;
     x1 = ix1 - radius;
     x2 = ix2 - radius;
@@ -119,44 +113,8 @@ void draw_box2(int ix1, int ix2, int iy1, int iy2, int radius) {
     mesh_vertex3f(x1, y1, z1);
 }
 
-void draw_box(int fromX, int toX, int atY, int radius) {
-    draw_box2(fromX, toX, atY, atY + 1, radius);
-}
-
 /* iterate over tiles and generate a model for each color */
-void calc_extruded_tiles(void) {
-    int tile, x, y, color, from;
-
-    for (tile = 0; tile < 256; tile++) {
-        for (color = 0; color < 4; color++) {
-            extrudedtiles[tile][color] = mesh_new();
-            for (y = 0; y < 8; y++) {
-                from = -1;
-                for (x = 0; x < 8; x++) {
-                    /* test if this is the current color */
-                    /* x values are flipped */
-                    if (tiles[tile][y][7 - x] == color) {
-                        /* start marking box if not already */
-                        if (from == -1) {
-                            from = x;
-                        }
-                    } else if (from != -1) {
-                        /* draw box */
-                        draw_box(from, x, y, 4);
-                        from = -1;
-                    }
-                }
-                if (from != -1) {
-                    /* draw box to 8th pos */
-                    draw_box(from, 8, y, 4);
-                }
-            }
-        }
-    }
-}
-
-/* iterate over tiles and generate a model for each color */
-void calc_extruded_tiles2(void) {
+static void calc_extruded_tiles(void) {
     int tile, x1, y1, x2, y2, color;
     Uint8 t[8][8];
 
@@ -183,7 +141,7 @@ void calc_extruded_tiles2(void) {
                                 break;
                             }
                         }
-                        draw_box2(x1, x2, y1, y2, 4);
+                        draw_box(x1, x2, y1, y2, 4);
                         x1 = -1;
                     }
                 }
@@ -192,38 +150,7 @@ void calc_extruded_tiles2(void) {
     }
 }
 
-void calc_extruded_sprites(void) {
-    int sprite, x, y, color, from;
-
-    for (sprite = 0; sprite < 64; sprite++) {
-        for (color = 0; color < 4; color++) {
-            extrudedsprites[sprite][color] = mesh_new();
-            for (y = 0; y < 16; y++) {
-                from = -1;
-                for (x = 0; x < 16; x++) {
-                    /* test if this is the current color */
-                    /* x values are flipped */
-                    if (sprites[sprite][y][15 - x] == color) {
-                        /* start marking box if not already */
-                        if (from == -1) {
-                            from = x;
-                        }
-                    } else if (from != -1) {
-                        /* draw box */
-                        draw_box(from, x, y, 8);
-                        from = -1;
-                    }
-                }
-                if (from != -1) {
-                    /* draw box to 16th pos */
-                    draw_box(from, 16, y, 8);
-                }
-            }
-        }
-    }
-}
-
-void calc_extruded_sprites2(void) {
+static void calc_extruded_sprites(void) {
     int sprite, x1, y1, x2, y2, color;
     Uint8 s[16][16];
 
@@ -250,7 +177,7 @@ void calc_extruded_sprites2(void) {
                                 break;
                             }
                         }
-                        draw_box2(x1, x2, y1, y2, 8);
+                        draw_box(x1, x2, y1, y2, 8);
                         x1 = -1;
                     }
                 }
@@ -261,7 +188,7 @@ void calc_extruded_sprites2(void) {
 
 /* draw the extruded tile */
 /* black is transparent */
-void draw_extruded_tile(int tile, int color) {
+static void draw_extruded_tile(int tile, int color) {
     if (paldata2[color + 0] != 0) {
         COLORGL(0);
         mesh_draw(extrudedtiles[tile][0]);
@@ -280,7 +207,7 @@ void draw_extruded_tile(int tile, int color) {
     }
 }
 
-void draw_extruded_sprite(int sprite, int color) {
+static void draw_extruded_sprite(int sprite, int color) {
     if (colortable[color + 0] != 0) {
         COLORGL(0);
         mesh_draw(extrudedsprites[sprite][0]);
@@ -299,25 +226,9 @@ void draw_extruded_sprite(int sprite, int color) {
     }
 }
 
-void draw_3d_tile(int tile, int color) {
-    /* check for special model */
-    /*if (tile == magictile) {
-        color = (color + 1)%0x76;
-    }
-    if (tileptr[tile] != NULL) {*/
-    (tileptr[tile])(tile, color);
-    /*  } else {
-        draw_extruded_tile(tile, color);
-      }*/
-}
+void draw_3d_tile(int tile, int color) { tileptr[tile](tile, color); }
 
-void draw_3d_sprite(int sprite, int color) {
-    /* if (spriteptr[sprite]!=NULL) {*/
-    (spriteptr[sprite])(sprite, color);
-    /*  } else {
-        draw_extruded_sprite(sprite, color);
-      }*/
-}
+void draw_3d_sprite(int sprite, int color) { spriteptr[sprite](sprite, color); }
 
 void init_pacman_3d_objs(void) {
     int i;
@@ -387,8 +298,8 @@ void init_pacman_3d_objs(void) {
 
     spriteptr[63] = blank; /* blank */
 
-    calc_extruded_tiles2();
-    calc_extruded_sprites2();
+    calc_extruded_tiles();
+    calc_extruded_sprites();
     construct_pacman();
     construct_ghost();
     construct_torn_ghost();

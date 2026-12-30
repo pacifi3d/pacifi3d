@@ -33,8 +33,6 @@ static float skirt[SLICES][3];
 
 static float rotate[64];
 
-extern Uint32 paldata[0x10];
-
 /* Part of a slightly larger ball than the eye, facing forwards, then turned to
  * the ghost's left and tilted up. side is -1 or 1 */
 static float pupil_side, pupil_turn, pupil_tilt;

@@ -20,6 +20,8 @@ extern float glcolors[0x80][3];
 extern int colortable[0x80];
 extern Uint32 paldata[0x10];
 extern Uint32 paldata2[0x80];
+extern Uint8 tiles[256][8][8]; /* the color, 0 to 3, of each pixel */
+extern Uint8 sprites[64][16][16];
 #define COLORGL(col) \
     render_color(glcolors[color + col][0], glcolors[color + col][1], glcolors[color + col][2])
 

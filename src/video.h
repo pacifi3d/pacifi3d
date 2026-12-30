@@ -16,14 +16,13 @@
 
 /*-- Global Variables ------------------------------------------------------*/
 extern SDL_Window *window;
+extern int display_mode; /* one of the views below */
 
 /*-- video.c functions ----------------------------------------------------*/
 int video_init(void);
 void video_shutdown(void);
-int video_set_mode(int);
 void video_draw_screen(void);
 void video_save_snapshot(void);
-void video_setup(void);
 void video_resize(int width, int height);
 void video_fullscreen_toggle(void);
 void video_leave_fullscreen(void);
@@ -34,9 +33,6 @@ void video_save_settings(void);
 void video_mouse_rot(float xrel, float yrel);
 void video_inc_tile(void);
 void video_dec_tile(void);
-void incframeskip(void);
-
-// void (*blitter)(void);
 
 extern Uint8 tilerom[0x1000];
 extern Uint8 spriterom[0x1000];

@@ -21,7 +21,7 @@
 
 #define RADIUS (8.0)
 
-enum { X, Y, Z } axes;
+enum { X, Y, Z };
 
 static int pacman_models[64];
 static int mouth_models[64];

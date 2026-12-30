@@ -2,11 +2,12 @@
    Copyright (C) 2005-2026 Fosters */
 
 /*
- * CRC-32 and a small ZIP reader. Files are decompressed by puff, from zlib.
+ * A small ZIP reader. Files are decompressed by puff, from zlib.
  */
 
 #include "zip.h"
 
+#include <SDL3/SDL.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -21,37 +22,6 @@ static uint16_t read_le16(const uint8_t *p) {
 
 static uint32_t read_le32(const uint8_t *p) {
     return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
-}
-
-/* --- IEEE 802.3 CRC-32 --- */
-
-static uint32_t crc_table[256];
-static int crc_table_ready = 0;
-
-static void crc32_init_table(void) {
-    uint32_t i;
-    for (i = 0; i < 256; i++) {
-        uint32_t c = i;
-        int k;
-        for (k = 0; k < 8; k++) {
-            c = (c & 1u) ? (0xedb88320u ^ (c >> 1)) : (c >> 1);
-        }
-        crc_table[i] = c;
-    }
-    crc_table_ready = 1;
-}
-
-uint32_t crc32_calc(const uint8_t *data, size_t len) {
-    uint32_t c = 0xffffffffu;
-    size_t i;
-
-    if (!crc_table_ready) {
-        crc32_init_table();
-    }
-    for (i = 0; i < len; i++) {
-        c = crc_table[(c ^ data[i]) & 0xffu] ^ (c >> 8);
-    }
-    return c ^ 0xffffffffu;
 }
 
 /* the whole of out must be filled */
@@ -74,15 +44,6 @@ static int inflate_raw(const uint8_t *in, size_t inlen, uint8_t *out, size_t out
 #define ZIP_CDFH_SIZE 46
 #define ZIP_LFH_SIZE 30
 #define ZIP_MAX_COMMENT 65535
-
-static char *zip_strdup(const char *src) {
-    size_t len = strlen(src);
-    char *copy = (char *)malloc(len + 1);
-    if (copy) {
-        memcpy(copy, src, len + 1);
-    }
-    return copy;
-}
 
 zip_archive *zip_open(const char *path) {
     FILE *fp;
@@ -179,7 +140,7 @@ zip_archive *zip_open(const char *path) {
         free(cd_buf);
         return NULL;
     }
-    za->path = zip_strdup(path);
+    za->path = SDL_strdup(path);
     za->entries =
         (total_entries > 0) ? (zip_entry *)calloc(total_entries, sizeof(zip_entry)) : NULL;
     if (!za->path || (total_entries > 0 && !za->entries)) {
@@ -243,7 +204,7 @@ void zip_close(zip_archive *za) {
         }
         free(za->entries);
     }
-    free(za->path);
+    SDL_free(za->path);
     free(za);
 }
 

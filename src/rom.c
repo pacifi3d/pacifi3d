@@ -19,17 +19,10 @@
  *    newpuckx
  */
 
-#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#ifdef _WIN32
-#define WIN32_LEAN_AND_MEAN
-#include <windows.h>
-#else
-#include <dirent.h>
-#include <sys/stat.h>
-#endif
+
 #include "pacifi3d.h"
 #include "zip.h"
 
@@ -40,7 +33,6 @@ static const char *parent = "puckman";
 
 typedef struct {
     char *path;
-    char *basename;
     size_t size;
     Uint32 crc32;
     int crc_computed;
@@ -58,15 +50,6 @@ typedef struct {
 static rom_source rom_sources[MAX_ROM_SOURCES];
 static size_t rom_source_count = 0;
 
-static char *rom_strdup(const char *s) {
-    size_t len = strlen(s);
-    char *copy = (char *)malloc(len + 1);
-    if (copy) {
-        memcpy(copy, s, len + 1);
-    }
-    return copy;
-}
-
 static const char *path_basename(const char *path) {
     const char *slash = strrchr(path, '/');
     const char *bslash = strrchr(path, '\\');
@@ -77,23 +60,12 @@ static const char *path_basename(const char *path) {
     return sep ? (sep + 1) : path;
 }
 
-static int str_eq_nocase(const char *a, const char *b) {
-    while (*a && *b) {
-        if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) {
-            return 0;
-        }
-        a++;
-        b++;
-    }
-    return *a == '\0' && *b == '\0';
-}
-
 static int has_zip_ext(const char *name) {
     size_t len = strlen(name);
     if (len < 4) {
         return 0;
     }
-    return str_eq_nocase(name + len - 4, ".zip");
+    return SDL_strcasecmp(name + len - 4, ".zip") == 0;
 }
 
 static void add_zip_source(const char *path) {
@@ -107,132 +79,63 @@ static void add_zip_source(const char *path) {
     }
     rom_sources[rom_source_count].is_zip = 1;
     rom_sources[rom_source_count].zip = za;
-    rom_sources[rom_source_count].dir_path = rom_strdup(path);
+    rom_sources[rom_source_count].dir_path = SDL_strdup(path);
     rom_sources[rom_source_count].files = NULL;
     rom_sources[rom_source_count].file_count = 0;
     rom_source_count++;
 }
 
-static int append_dir_entry(dir_entry **files, size_t *count, size_t *cap, const char *fullpath,
-                            const char *basename, size_t size) {
-    if (*count == *cap) {
-        size_t new_cap = (*cap == 0) ? 16 : (*cap) * 2;
-        dir_entry *tmp = (dir_entry *)realloc(*files, new_cap * sizeof(dir_entry));
-        if (!tmp) {
-            return -1;
-        }
-        *files = tmp;
-        *cap = new_cap;
+typedef struct {
+    dir_entry *files;
+    size_t count, space;
+    bool skip_zips;
+} dir_listing;
+
+/* called by SDL for each thing in a folder */
+static SDL_EnumerationResult SDLCALL add_dir_entry(void *userdata, const char *dir,
+                                                   const char *name) {
+    dir_listing *list = userdata;
+    dir_entry entry = {0};
+    SDL_PathInfo info;
+
+    if (list->skip_zips && has_zip_ext(name)) return SDL_ENUM_CONTINUE;
+    if (SDL_asprintf(&entry.path, "%s%s", dir, name) < 0) return SDL_ENUM_FAILURE;
+    if (!SDL_GetPathInfo(entry.path, &info) || info.type != SDL_PATHTYPE_FILE) {
+        SDL_free(entry.path);
+        return SDL_ENUM_CONTINUE;
     }
 
-    (*files)[*count].path = rom_strdup(fullpath);
-    (*files)[*count].basename = rom_strdup(basename);
-    if (!(*files)[*count].path || !(*files)[*count].basename) {
-        free((*files)[*count].path);
-        free((*files)[*count].basename);
-        return -1;
+    if (list->count == list->space) {
+        size_t space = list->space ? list->space * 2 : 16;
+        dir_entry *files = SDL_realloc(list->files, space * sizeof(dir_entry));
+        if (files == NULL) {
+            SDL_free(entry.path);
+            return SDL_ENUM_FAILURE;
+        }
+        list->files = files;
+        list->space = space;
     }
-    (*files)[*count].size = size;
-    (*files)[*count].crc32 = 0;
-    (*files)[*count].crc_computed = 0;
-    (*count)++;
-    return 0;
+    entry.size = (size_t)info.size;
+    list->files[list->count++] = entry;
+    return SDL_ENUM_CONTINUE;
 }
 
-static void add_dir_source(const char *dir_path, int skip_zips) {
-    dir_entry *files = NULL;
-    size_t count = 0;
-    size_t cap = 0;
+static void add_dir_source(const char *dir_path, bool skip_zips) {
+    dir_listing list = {0};
+    rom_source *src;
 
-    if (rom_source_count >= MAX_ROM_SOURCES) {
-        return;
-    }
+    if (rom_source_count >= MAX_ROM_SOURCES) return;
 
-#ifdef _WIN32
-    {
-        char pattern[512];
-        WIN32_FIND_DATAA fd;
-        HANDLE hfind;
-        int n = snprintf(pattern, sizeof(pattern), "%s/*", dir_path);
-        if (n < 0 || (size_t)n >= sizeof(pattern)) {
-            return;
-        }
-        hfind = FindFirstFileA(pattern, &fd);
-        if (hfind == INVALID_HANDLE_VALUE) {
-            return;
-        }
-        do {
-            char fullpath[512];
-            if (strcmp(fd.cFileName, ".") == 0 || strcmp(fd.cFileName, "..") == 0) {
-                continue;
-            }
-            if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
-                continue;
-            }
-            if (fd.nFileSizeHigh != 0) {
-                continue;
-            }
-            if (skip_zips && has_zip_ext(fd.cFileName)) {
-                continue;
-            }
-            n = snprintf(fullpath, sizeof(fullpath), "%s/%s", dir_path, fd.cFileName);
-            if (n < 0 || (size_t)n >= sizeof(fullpath)) {
-                continue;
-            }
-            if (append_dir_entry(&files, &count, &cap, fullpath, fd.cFileName,
-                                 (size_t)fd.nFileSizeLow) != 0) {
-                break;
-            }
-        } while (FindNextFileA(hfind, &fd));
-        FindClose(hfind);
-    }
-#else
-    {
-        DIR *dp = opendir(dir_path);
-        struct dirent *de;
-        if (!dp) {
-            return;
-        }
-        while ((de = readdir(dp)) != NULL) {
-            char fullpath[512];
-            struct stat st;
-            int n;
+    list.skip_zips = skip_zips;
+    SDL_EnumerateDirectory(dir_path, add_dir_entry, &list);
+    if (list.count == 0) return;
 
-            if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0) {
-                continue;
-            }
-            if (skip_zips && has_zip_ext(de->d_name)) {
-                continue;
-            }
-
-            n = snprintf(fullpath, sizeof(fullpath), "%s/%s", dir_path, de->d_name);
-            if (n < 0 || (size_t)n >= sizeof(fullpath)) {
-                continue;
-            }
-            if (stat(fullpath, &st) != 0 || !S_ISREG(st.st_mode)) {
-                continue;
-            }
-
-            if (append_dir_entry(&files, &count, &cap, fullpath, de->d_name, (size_t)st.st_size) !=
-                0) {
-                break;
-            }
-        }
-        closedir(dp);
-    }
-#endif
-
-    if (count == 0) {
-        free(files);
-        return;
-    }
-
-    rom_sources[rom_source_count].is_zip = 0;
-    rom_sources[rom_source_count].zip = NULL;
-    rom_sources[rom_source_count].dir_path = rom_strdup(dir_path);
-    rom_sources[rom_source_count].files = files;
-    rom_sources[rom_source_count].file_count = count;
-    rom_source_count++;
+    src = &rom_sources[rom_source_count++];
+    src->is_zip = 0;
+    src->zip = NULL;
+    src->dir_path = SDL_strdup(dir_path);
+    src->files = list.files;
+    src->file_count = list.count;
 }
 
 static void add_rom_dir(const char *dir) {
@@ -241,16 +144,16 @@ static void add_rom_dir(const char *dir) {
     snprintf(path, sizeof(path), "%s/%s.zip", dir, gamename);
     add_zip_source(path);
     snprintf(path, sizeof(path), "%s/%s", dir, gamename);
-    add_dir_source(path, 0);
+    add_dir_source(path, false);
 
     if (strcmp(gamename, parent) != 0) {
         snprintf(path, sizeof(path), "%s/%s.zip", dir, parent);
         add_zip_source(path);
         snprintf(path, sizeof(path), "%s/%s", dir, parent);
-        add_dir_source(path, 0);
+        add_dir_source(path, false);
     }
 
-    add_dir_source(dir, 1);
+    add_dir_source(dir, true);
 }
 
 /* The folder that players are told to put ROMs in. */
@@ -294,64 +197,34 @@ static void free_rom_sources(void) {
             zip_close(src->zip);
         } else {
             for (j = 0; j < src->file_count; j++) {
-                free(src->files[j].path);
-                free(src->files[j].basename);
+                SDL_free(src->files[j].path);
             }
-            free(src->files);
+            SDL_free(src->files);
         }
-        free(src->dir_path);
+        SDL_free(src->dir_path);
     }
     rom_source_count = 0;
 }
 
-static int read_dir_entry(dir_entry *de, Uint8 *dst, size_t size) {
-    FILE *fp;
+/* NULL if it can't be read. To be freed with SDL_free. */
+static Uint8 *read_dir_entry(dir_entry *de) {
     size_t got;
+    Uint8 *data = SDL_LoadFile(de->path, &got);
 
-    if (de->size != size) {
-        return -1;
+    if (data != NULL && got != de->size) {
+        SDL_free(data);
+        return NULL;
     }
-    fp = fopen(de->path, "rb");
-    if (!fp) {
-        return -1;
+    if (data != NULL) {
+        de->crc32 = SDL_crc32(0, data, got);
+        de->crc_computed = 1;
     }
-    got = fread(dst, 1, size, fp);
-    fclose(fp);
-    if (got != size) {
-        return -1;
-    }
-    de->crc32 = crc32_calc(dst, size);
-    de->crc_computed = 1;
-    return 0;
+    return data;
 }
 
 static int compute_dir_entry_crc(dir_entry *de) {
-    Uint8 *buf;
-    FILE *fp;
-    size_t got;
-
-    if (de->crc_computed) {
-        return 0;
-    }
-    buf = (Uint8 *)malloc(de->size > 0 ? de->size : 1);
-    if (!buf) {
-        return -1;
-    }
-    fp = fopen(de->path, "rb");
-    if (!fp) {
-        free(buf);
-        return -1;
-    }
-    got = (de->size > 0) ? fread(buf, 1, de->size, fp) : 0;
-    fclose(fp);
-    if (got != de->size) {
-        free(buf);
-        return -1;
-    }
-    de->crc32 = crc32_calc(buf, de->size);
-    de->crc_computed = 1;
-    free(buf);
-    return 0;
+    if (!de->crc_computed) SDL_free(read_dir_entry(de));
+    return de->crc_computed ? 0 : -1;
 }
 
 static int try_load_zip_entry(const rom_source *src, const zip_entry *e, const char *requested_name,
@@ -371,7 +244,7 @@ static int try_load_zip_entry(const rom_source *src, const zip_entry *e, const c
         return 0;
     }
 
-    actual_crc = crc32_calc(dst, size);
+    actual_crc = SDL_crc32(0, dst, size);
     if (actual_crc != expected_crc) {
         if (warn_on_mismatch) {
             fprintf(stderr, "Warning: %s in %s has CRC %08x (expected %08x)\n", e->name,
@@ -380,7 +253,7 @@ static int try_load_zip_entry(const rom_source *src, const zip_entry *e, const c
         return 0;
     }
 
-    if (str_eq_nocase(path_basename(e->name), requested_name)) {
+    if (SDL_strcasecmp(path_basename(e->name), requested_name) == 0) {
         printf("loading %s (from %s, CRC %08x)...\n", requested_name, src->dir_path, actual_crc);
     } else {
         printf("loading %s (matched %s in %s, CRC %08x)...\n", requested_name, e->name,
@@ -391,6 +264,8 @@ static int try_load_zip_entry(const rom_source *src, const zip_entry *e, const c
 
 static int try_load_dir_entry(const rom_source *src, dir_entry *de, const char *requested_name,
                               size_t size, Uint8 *dst, Uint32 expected_crc, int warn_on_mismatch) {
+    Uint8 *data;
+
     if (de->size != size) {
         if (warn_on_mismatch) {
             fprintf(stderr, "Warning: %s has size %lu (expected %lu)\n", de->path,
@@ -399,10 +274,13 @@ static int try_load_dir_entry(const rom_source *src, dir_entry *de, const char *
         return 0;
     }
 
-    if (read_dir_entry(de, dst, size) != 0) {
+    data = read_dir_entry(de);
+    if (data == NULL) {
         fprintf(stderr, "Warning: failed to read %s\n", de->path);
         return 0;
     }
+    memcpy(dst, data, size);
+    SDL_free(data);
 
     if (de->crc32 != expected_crc) {
         if (warn_on_mismatch) {
@@ -412,7 +290,7 @@ static int try_load_dir_entry(const rom_source *src, dir_entry *de, const char *
         return 0;
     }
 
-    if (str_eq_nocase(de->basename, requested_name)) {
+    if (SDL_strcasecmp(path_basename(de->path), requested_name) == 0) {
         printf("loading %s (from %s, CRC %08x)...\n", requested_name, src->dir_path, de->crc32);
     } else {
         printf("loading %s (matched %s, CRC %08x)...\n", requested_name, de->path, de->crc32);
@@ -432,7 +310,7 @@ static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint
         if (src->is_zip) {
             for (j = 0; j < src->zip->count; j++) {
                 const zip_entry *e = &src->zip->entries[j];
-                if (str_eq_nocase(path_basename(e->name), name)) {
+                if (SDL_strcasecmp(path_basename(e->name), name) == 0) {
                     if (try_load_zip_entry(src, e, name, sz, dst, crc32, 1)) {
                         return;
                     }
@@ -441,7 +319,7 @@ static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint
         } else {
             for (j = 0; j < src->file_count; j++) {
                 dir_entry *de = &src->files[j];
-                if (str_eq_nocase(de->basename, name)) {
+                if (SDL_strcasecmp(path_basename(de->path), name) == 0) {
                     if (try_load_dir_entry(src, de, name, sz, dst, crc32, 1)) {
                         return;
                     }

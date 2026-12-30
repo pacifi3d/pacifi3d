@@ -26,17 +26,17 @@ bool tile_changed[TILE_PLACES];
 typedef Uint8 (*readhandler)(int Addr);
 typedef void (*writehandler)(int Addr, Uint8 Value);
 
-readhandler readmem[0x10000];
-writehandler writemem[0x10000];
+static readhandler readmem[0x10000];
+static writehandler writemem[0x10000];
 
 /* read functions */
-Uint8 memory_r(int Addr);
+static Uint8 memory_r(int Addr);
 /* write functions */
-void memory_w(int Addr, Uint8 Value);
-void ignore_w(int Addr, Uint8 Value);
-void tile_w(int Addr, Uint8 Value);
-void sound_enable_w(int Addr, Uint8 Value);
-void sound_w(int Addr, Uint8 Value);
+static void memory_w(int Addr, Uint8 Value);
+static void ignore_w(int Addr, Uint8 Value);
+static void tile_w(int Addr, Uint8 Value);
+static void sound_enable_w(int Addr, Uint8 Value);
+static void sound_w(int Addr, Uint8 Value);
 
 //---------------------------------------------------------------------------
 void memory_init(void) {
@@ -74,16 +74,16 @@ void memory_init(void) {
 }
 
 /* Memory read Functions */
-Uint8 memory_r(int Addr) { return memory[Addr]; }
+static Uint8 memory_r(int Addr) { return memory[Addr]; }
 
 /* Memory Write Functions */
-void ignore_w(int Addr, Uint8 Value) { return; }
+static void ignore_w(int Addr, Uint8 Value) { return; }
 
-void memory_w(int Addr, Uint8 Value) { memory[(int)Addr] = Value; }
+static void memory_w(int Addr, Uint8 Value) { memory[(int)Addr] = Value; }
 
 /* The number of the tile in each place is followed by the color of each. Keep
  * track of which places need drawing again. */
-void tile_w(int Addr, Uint8 Value) {
+static void tile_w(int Addr, Uint8 Value) {
     int offset = Addr % (2 * TILE_PLACES);
     Uint8 *old = &memory[0x4000 + offset];
 
@@ -92,9 +92,9 @@ void tile_w(int Addr, Uint8 Value) {
     tile_changed[offset % TILE_PLACES] = true;
 }
 
-void sound_enable_w(int Addr, Uint8 Value) { sound_enable(Value & 1); }
+static void sound_enable_w(int Addr, Uint8 Value) { sound_enable(Value & 1); }
 
-void sound_w(int Addr, Uint8 Value) {
+static void sound_w(int Addr, Uint8 Value) {
     Addr = (Addr - 0x5040) & 0x1f;
     sound_register(Addr, Value);
 }

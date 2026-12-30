@@ -156,6 +156,10 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Wundef
         -Wformat-security
         -Wwrite-strings
+        -Wshadow
+        -Wmissing-prototypes
+        -Wmissing-variable-declarations
+        -Wredundant-decls
         $<$<CONFIG:Release>:-fstrict-aliasing>
     )
 endif()
@@ -177,6 +181,7 @@ if(PACIFI3D_TESTS)
     add_library(driver MODULE tests/driver.c)
     target_link_libraries(driver PRIVATE SDL3::SDL3 ${CMAKE_DL_LIBS})
     add_executable(zipcheck tests/zipcheck.c src/puff/puff.c)
+    target_link_libraries(zipcheck PRIVATE SDL3::SDL3)
     foreach(TEST_TARGET driver zipcheck)
         target_compile_options(${TEST_TARGET} PRIVATE -Wall -Wextra -Wno-unused-parameter)
     endforeach()

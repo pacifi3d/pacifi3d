@@ -35,9 +35,7 @@ static Uint64 next_frame;
 static int interrupt_vector = 0xff;
 
 //-- Function Prototypes -----------------------------------------------------
-void pacman_reset(void);
 static void pacman_run(void);
-void pacman_shutdown(void);
 
 //----------------------------------------------------------------------------
 int main(int argc, char *argv[]) {
