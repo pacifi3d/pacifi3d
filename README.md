@@ -136,6 +136,10 @@ The Linux build runs under WSL 2, but the Windows build is recommended for the b
 
 For the Linux build, check that OpenGL is using your graphics card with `glxinfo -B` (from `glx-utils` on Fedora or `mesa-utils` on Debian/Ubuntu). The renderer should start with `D3D12`. If it says `llvmpipe`, everything is being drawn by the CPU and the game may run slowly. Updating your graphics driver in Windows and then running `wsl --shutdown` may fix this.
 
+### Testing
+
+The [tests](tests/README.md) play the game without a window, and can compare its pictures with those of another version.
+
 ### Releases
 
 GitHub Actions builds the Windows and Linux versions for every pull request and every change to `main`. To make a release:
