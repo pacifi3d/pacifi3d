@@ -111,7 +111,6 @@ target_include_directories(pacifi3d PRIVATE
 )
 
 target_compile_definitions(pacifi3d PRIVATE
-    "INLINE=static inline"
     "PACIFI3D_VERSION=\"${PROJECT_VERSION}\""
 )
 
@@ -130,7 +129,7 @@ endif()
 
 if(MSVC)
     target_compile_definitions(pacifi3d PRIVATE
-        _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+        _CRT_SECURE_NO_WARNINGS)
     # jgz80 needs these, which other compilers define. Windows is little endian
     target_compile_definitions(pacifi3d PRIVATE
         __ORDER_LITTLE_ENDIAN__=1234 __ORDER_BIG_ENDIAN__=4321 __BYTE_ORDER__=1234)
@@ -156,8 +155,17 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Wundef
         -Wformat-security
         -Wwrite-strings
+        -Wshadow
+        -Wmissing-prototypes
+        -Wredundant-decls
         $<$<CONFIG:Release>:-fstrict-aliasing>
     )
+    # GCC only has this from version 14
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag(-Wmissing-variable-declarations HAS_MISSING_VARIABLES)
+    if(HAS_MISSING_VARIABLES)
+        target_compile_options(pacifi3d PRIVATE -Wmissing-variable-declarations)
+    endif()
 endif()
 
 target_link_libraries(pacifi3d PRIVATE SDL3::SDL3)
@@ -177,6 +185,7 @@ if(PACIFI3D_TESTS)
     add_library(driver MODULE tests/driver.c)
     target_link_libraries(driver PRIVATE SDL3::SDL3 ${CMAKE_DL_LIBS})
     add_executable(zipcheck tests/zipcheck.c src/puff/puff.c)
+    target_link_libraries(zipcheck PRIVATE SDL3::SDL3)
     foreach(TEST_TARGET driver zipcheck)
         target_compile_options(${TEST_TARGET} PRIVATE -Wall -Wextra -Wno-unused-parameter)
     endforeach()

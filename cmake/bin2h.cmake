@@ -1,5 +1,5 @@
-# Pure CMake replacement for src/bin2h.c so icon.h generation works when
-# cross-compiling without building/running a host binary.
+# Turns a file into a C header, for the icon. It is done by CMake so that nothing
+# has to be built and run first, which cross-compiling would make harder.
 #
 # Usage:
 #   cmake -DINPUT=<file> -DOUTPUT=<header> -DSYMBOL=<c_identifier> -P bin2h.cmake

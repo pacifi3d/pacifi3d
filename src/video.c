@@ -9,7 +9,6 @@
 #include "video.h"
 
 #include <SDL3/SDL.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,13 +23,11 @@
 #define SCREENHEIGHT (36 * 8)
 
 /* size of the 2D screen when drawn */
-#define PICTUREWIDTH 0.5625f
-#define PICTUREHEIGHT 0.875f
+#define PICTUREWIDTH 0.5625
+#define PICTUREHEIGHT 0.875
 
 #define TOTAL_COLORS 0x80
 #define PACMAN_COLOR 9
-
-/*-- Imported Variables ------------------------------------------------------*/
 
 /*-- Global Variables --------------------------------------------------------*/
 Uint8 tilerom[0x1000];
@@ -39,8 +36,8 @@ Uint8 prom[0x120];
 int colortable[0x80];
 
 /* OpenGL palette*/
-float glcolors[0x80][3];
-float colors[0x10][3];
+double glcolors[0x80][3];
+double colors[0x10][3];
 
 Uint32 paldata[0x10];
 Uint32 paldata2[0x80];
@@ -49,47 +46,29 @@ Uint8 tiles[256][8][8];
 Uint8 sprites[64][16][16];
 
 SDL_Window *window;
-SDL_Surface *video_buffer;
-SDL_Surface *tile_layer;
+static SDL_Surface *video_buffer;
+static SDL_Surface *tile_layer;
 
-SDL_Rect screenrect = {0, 0, SCREENWIDTH, SCREENHEIGHT};
+static SDL_Rect screenrect = {0, 0, SCREENWIDTH, SCREENHEIGHT};
 
 int display_mode = THIRD_PERSON;
 static int style = STYLE_SHADED;
 static bool fullscreen = false;
-static float rotx = -50.0f; /* tilt and turn of the maze */
-static float rotz = -25.0f;
-int snap_no = 0;
+static double rotx = -50.0; /* tilt and turn of the maze */
+static double rotz = -25.0;
 
 /* size of the window in pixels */
 static int width = 0;
 static int height = 0;
 
-int magictile = 255;
+static int magictile = 255;
 
 /*-- Function Prototypes -----------------------------------------------------*/
-int video_init(void);
-void snapshot_init(void);
-void video_palette_init(void);
-void video_tile_init(void);
-void video_sprite_init(void);
-
-void video_shutdown(void);
-void video_fullscreen_toggle(void);
-
-void incframeskip(void);
-
-void video_draw_screen(void);
-void video_save_snapshot(void);
-void video_setup(void);
+static void video_palette_init(void);
+static void video_tile_init(void);
+static void video_sprite_init(void);
 
 /*----------------------------------------------------------------------------*/
-static void video_error(const char *message) {
-    fprintf(stderr, "%s\n", message);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window);
-    exit(1);
-}
-
 static void get_settings(settings *s) {
     s->style = style;
     s->view = display_mode;
@@ -119,15 +98,13 @@ static void load_settings(void) {
     arcade = s.arcade;
 }
 
-int video_init(void) {
+void video_init(void) {
     SDL_Rect usable;
-    char message[1024];
-    float scale;
+    double scale;
     int w = 800, h = 600;
 
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
-        fprintf(stderr, "Could not start video: %s\n", SDL_GetError());
-        exit(1);
+        fatal_error("Could not start video: %s", SDL_GetError());
     }
 
     load_settings();
@@ -135,21 +112,20 @@ int video_init(void) {
     window = render_create_window(
         VERSION1, w, h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (window == NULL) {
-        snprintf(message, sizeof(message),
-                 "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
-                 "Updating your graphics driver may help.\n\n%s",
-                 SDL_GetError());
-        video_error(message);
+        fatal_error(
+            "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
+            "Updating your graphics driver may help.\n\n%s",
+            SDL_GetError());
     }
 
     /* Where window sizes are in physical pixels, enlarge to suit the display */
     scale = SDL_GetWindowDisplayScale(window) / SDL_GetWindowPixelDensity(window);
-    if (scale > 1.0f) {
+    if (scale > 1.0) {
         if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &usable)) {
-            scale = SDL_min(scale, 0.9f * usable.w / w);
-            scale = SDL_min(scale, 0.9f * usable.h / h);
+            scale = SDL_min(scale, 0.9 * usable.w / w);
+            scale = SDL_min(scale, 0.9 * usable.h / h);
         }
-        if (scale > 1.0f) {
+        if (scale > 1.0) {
             SDL_SetWindowSize(window, w * scale, h * scale);
             SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
         }
@@ -169,17 +145,9 @@ int video_init(void) {
     video_buffer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
     tile_layer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
 
-    if (video_buffer == NULL) {
-        fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
-        exit(1);
+    if (video_buffer == NULL || tile_layer == NULL) {
+        fatal_error("Could not make the 2D screen: %s", SDL_GetError());
     }
-
-    if (tile_layer == NULL) {
-        fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
-        exit(1);
-    }
-
-    snapshot_init();
 
     video_palette_init();
     video_tile_init();
@@ -187,8 +155,6 @@ int video_init(void) {
 
     /* initialise 3d objects */
     init_pacman_3d_objs();
-
-    return 1;
 }
 
 void video_resize(int w, int h) {
@@ -266,21 +232,21 @@ void video_style_toggle(void) {
 /* Each color is made by resistors, which are switched on by bits of the PROM.
  * The lower the resistance the brighter it gets. */
 static int brightness(int bits) {
-    static const float ohms[3] = {1000.0f, 470.0f, 220.0f};
-    float on = 0.0f, all = 0.0f;
+    static const double ohms[3] = {1000.0, 470.0, 220.0};
+    double on = 0.0, all = 0.0;
     int i;
 
     for (i = 0; i < 3; i++) {
-        all += 1.0f / ohms[i];
-        if (bits & (1 << i)) on += 1.0f / ohms[i];
+        all += 1.0 / ohms[i];
+        if (bits & (1 << i)) on += 1.0 / ohms[i];
     }
-    return (int)(255.0f * on / all + 0.5f);
+    return (int)(255.0 * on / all + 0.5);
 }
 
 /* The first PROM has 32 colors of which 16 are used, with bits BBGGGRRR. Blue
  * doesn't have the weakest resistor. The second PROM chooses four of those
  * colors for each of the color numbers used by tiles and sprites. */
-void video_palette_init(void) {
+static void video_palette_init(void) {
     const Uint8 *choices = prom + 0x20;
     int i, j;
 
@@ -291,7 +257,7 @@ void video_palette_init(void) {
         rgb[1] = brightness((prom[i] >> 3) & 7);
         rgb[2] = brightness((prom[i] >> 6) << 1);
 
-        for (j = 0; j < 3; j++) colors[i][j] = rgb[j] / 255.0f;
+        for (j = 0; j < 3; j++) colors[i][j] = rgb[j] / 255.0;
         paldata[i] = SDL_MapSurfaceRGB(video_buffer, rgb[0], rgb[1], rgb[2]);
     }
 
@@ -317,7 +283,7 @@ static int strip_pixel(const Uint8 *strip, int up, int column) {
 }
 
 /* two strips, with the bottom one first */
-void video_tile_init(void) {
+static void video_tile_init(void) {
     int tile, up, column;
 
     for (tile = 0; tile < 256; tile++) {
@@ -337,8 +303,6 @@ static void drawtile(int tile, int color, int x, int y) {
 
     color *= 4;
 
-    if (SDL_MUSTLOCK(tile_layer)) SDL_LockSurface(tile_layer);
-
     pixels = (Uint32 *)tile_layer->pixels;
     pixels += (y * SCREENWIDTH) + x;
 
@@ -348,8 +312,6 @@ static void drawtile(int tile, int color, int x, int y) {
         }
         pixels += SCREENWIDTH;
     }
-
-    if (SDL_MUSTLOCK(tile_layer)) SDL_UnlockSurface(tile_layer);
 }
 
 void video_inc_tile(void) {
@@ -493,7 +455,7 @@ static void drawtile3d(int tile, int color, int x, int y) {
 
 /* The right half of each sprite is stored first. From the bottom, its strips
  * are in the order 0, 3, 2, 1. */
-void video_sprite_init(void) {
+static void video_sprite_init(void) {
     int sprite, up, column;
 
     for (sprite = 0; sprite < 64; sprite++) {
@@ -558,8 +520,6 @@ static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int
     if (y + 16 > MAXY) maxy = MAXY - y;
     if (y < MINY) miny = MINY - y;
 
-    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
-
     pixels = (Uint32 *)video_buffer->pixels;
     pixels += ((y + miny) * SCREENWIDTH) + x;
 
@@ -572,8 +532,6 @@ static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int
         }
         pixels += SCREENWIDTH;
     }
-
-    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
 
 static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, int y) {
@@ -621,8 +579,8 @@ static void place_lamps(void) {
     for (i = 0; i < SPRITES; i++) {
         SpriteInfo s = sprite_info(i);
         int sprite = s.sprite, color = 4 * s.color, x = s.x, y = s.y;
-        float dx = 0.0, dy = 0.0, z = 4.0;
-        const float *rgb;
+        double dx = 0.0, dy = 0.0, z = 4.0;
+        const double *rgb;
 
         if (color == 0 || x <= -16 || x > MAXX || y <= -16 || y > MAXY) continue;
         if (sprite == 28 || sprite == 29) {
@@ -657,7 +615,7 @@ static int tile_address(int column, int row) {
     return 32 * from_right + row - 2;
 }
 
-void video_emulate_video(void) {
+static void video_emulate_video(void) {
     int column, row, i;
 
     big_pacman_done = false;
@@ -689,21 +647,19 @@ void video_emulate_video(void) {
     }
 }
 
-void drawpacman2D(void) {
-    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
+static void drawpacman2D(void) {
     render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
-    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
 
-void video_mouse_rot(float xrel, float yrel) {
-    rotx = rotx + yrel / 4.0f;
-    rotz = rotz + xrel / 4.0f;
+void video_mouse_rot(double xrel, double yrel) {
+    rotx = rotx + yrel / 4.0;
+    rotz = rotz + xrel / 4.0;
 
     rotx = SDL_clamp(rotx, MINTILT, MAXTILT);
     rotz = SDL_clamp(rotz, MINTURN, MAXTURN);
 }
 
-void video_isometric_view(void) {
+static void video_isometric_view(void) {
     /* setup isometric view */
     matrix_identity();
     matrix_translate(0.0, 0.0, -2.75);
@@ -726,12 +682,12 @@ void video_isometric_view(void) {
 
    dying=34-3f
 */
-static float olddirection = -90.0;
-static float playerx = 0.0;
-static float playery = 0.0;
-static float direction = -90.0;
-static float playerheight = -8.0;
-void video_pacman_view(void) {
+static double olddirection = -90.0;
+static double playerx = 0.0;
+static double playery = 0.0;
+static double direction = -90.0;
+static double playerheight = -8.0;
+static void video_pacman_view(void) {
     SpriteInfo pacman;
     int i;
 
@@ -776,7 +732,7 @@ void video_pacman_view(void) {
         if (sprite < 0x34 || sprite > 0x3f) {
             playerheight = -8.0;
         } else {
-            playerheight = -8.0 * (0x40 - sprite) / 12.0f;
+            playerheight = -8.0 * (0x40 - sprite) / 12.0;
         }
     }
 
@@ -793,7 +749,7 @@ void video_pacman_view(void) {
     }
 
     if (olddirection != direction) {
-        float diff = direction - olddirection;
+        double diff = direction - olddirection;
 
         if (diff > 180.0 || diff < -180.0) diff = -diff;
         if (diff < 0)
@@ -841,16 +797,16 @@ void video_draw_screen(void) {
     /* The whole maze is seen from further away, so its glow is smaller. Otherwise
      * it fills the paths and hides the walls. */
     if (view == THIRD_PERSON) {
-        render_finish(1.4f, 0.25f);
+        render_finish(1.4, 0.25);
     } else {
-        render_finish(1.0f, 1.0f);
+        render_finish(1.0, 1.0);
     }
 
     /* draw 2D pacman display */
     if (view != CLASSIC) {
         matrix_identity();
-        matrix_translate(-1.40f, 1.00f, 0.5f);
-        matrix_scale(0.75f, 0.75f, 0.75f);
+        matrix_translate(-1.40, 1.00, 0.5);
+        matrix_scale(0.75, 0.75, 0.75);
     } else {
         matrix_translate(-0.9, 1.4, 0.0);
         matrix_scale(3.2, 3.2, 1.0);
@@ -870,54 +826,27 @@ void video_draw_screen(void) {
 #define SNAP_SAVE SDL_SaveBMP
 #endif
 
-void snapshot_init(void) {
-    /* This function sets up snapshot number */
-    char filename[30];
-    FILE *fp;
-
-    snap_no = 0;
-
-    sprintf(filename, SNAP_NAME, snap_no);
-
-    while ((fp = fopen(filename, "r")) != NULL) {
-        fclose(fp);
-        snap_no++;
-        sprintf(filename, SNAP_NAME, snap_no);
-    }
-}
-
 void video_save_snapshot(void) {
-    SDL_Surface *temp;
-    unsigned char *pixels;
-    int i;
+    static int number = 0;
     char filename[30];
-    FILE *fp;
+    SDL_Surface *picture = NULL;
+    void *pixels = SDL_malloc(4 * width * height);
 
-    sprintf(filename, SNAP_NAME, snap_no);
-    while ((fp = fopen(filename, "r")) != NULL) {
-        fclose(fp);
-        snap_no++;
-        sprintf(filename, SNAP_NAME, snap_no);
+    /* the next that isn't there already */
+    for (;; number++) {
+        snprintf(filename, sizeof(filename), SNAP_NAME, number);
+        if (!SDL_GetPathInfo(filename, NULL)) break;
     }
 
-    temp = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBX32);
-    if (temp == NULL) return;
-
-    pixels = malloc(4 * width * height);
-    if (pixels == NULL) {
-        SDL_DestroySurface(temp);
-        return;
+    if (pixels != NULL) {
+        render_read_pixels(width, height, pixels);
+        picture = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBX32, pixels, 4 * width);
     }
-
-    render_read_pixels(width, height, pixels);
-
-    for (i = 0; i < height; i++)
-        memcpy(((char *)temp->pixels) + temp->pitch * i, pixels + 4 * width * (height - i - 1),
-               width * 4);
-    free(pixels);
-
-    if (!SNAP_SAVE(temp, filename)) {
+    /* OpenGL starts from the bottom */
+    if (picture == NULL || !SDL_FlipSurface(picture, SDL_FLIP_VERTICAL) ||
+        !SNAP_SAVE(picture, filename)) {
         fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
     }
-    SDL_DestroySurface(temp);
+    SDL_DestroySurface(picture);
+    SDL_free(pixels);
 }

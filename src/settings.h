@@ -30,7 +30,7 @@ typedef struct {
     int style; /* render_style_type */
     int view;  /* enum views */
     bool fullscreen;
-    float tilt, turn; /* of the maze, in degrees */
+    double tilt, turn; /* of the maze, in degrees */
     arcade_settings arcade;
 } settings;
 

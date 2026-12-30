@@ -74,16 +74,16 @@ static void sound_write(const Sint16 *data, int count) {
  * the measured frame time and nudge the buffer towards TARGET_FILL. This does
  * not alter the pitch as samples are always generated at FREQUENCY. */
 static int sound_frame_length(void) {
-    static float frame_time = REFRESHTIME; /* smoothed, in ms */
+    static double frame_time = REFRESHTIME; /* smoothed, in ms */
     static Uint64 last_time = 0;
     Uint64 now = SDL_GetTicksNS();
-    float elapsed;
+    double elapsed;
     int fill, count;
 
     if (last_time != 0) {
-        elapsed = (float)(now - last_time) / SDL_NS_PER_MS;
+        elapsed = (double)(now - last_time) / SDL_NS_PER_MS;
         if (elapsed > MAXFRAMETIME) elapsed = MAXFRAMETIME;
-        frame_time += (elapsed - frame_time) / 16.0f;
+        frame_time += (elapsed - frame_time) / 16.0;
     }
     last_time = now;
 
@@ -93,7 +93,7 @@ static int sound_frame_length(void) {
     fill = snd_fill;
     SDL_UnlockAudioStream(snd_stream);
 
-    count = (int)(frame_time * FREQUENCY / 1000.0f) + (TARGET_FILL - fill) / 16;
+    count = (int)(frame_time * FREQUENCY / 1000.0) + (TARGET_FILL - fill) / 16;
     return SDL_clamp(count, 1, BUFFERSIZE);
 }
 

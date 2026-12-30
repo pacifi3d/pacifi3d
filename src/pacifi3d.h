@@ -32,6 +32,11 @@
 
 /*-- functions -------------------------------------------------------------*/
 
+/* Shows an error and quits. There is a window too, as there may be no terminal
+ * to see it in. */
+SDL_NORETURN void fatal_error(SDL_PRINTF_FORMAT_STRING const char *format, ...)
+    SDL_PRINTF_VARARG_FUNC(1);
+
 void pacman_reset(void);
 void pacman_shutdown(void);
 void set_interrupt_vector(int);
@@ -45,6 +50,6 @@ void sound_enable(bool on);
 void sound_register(int reg, Uint8 value);
 
 /* how far through the current frame the Z80 is, from 0.0 to 1.0 */
-float amount_frame_complete(void);
+double amount_frame_complete(void);
 
 #endif /* PACIFI3D_H */

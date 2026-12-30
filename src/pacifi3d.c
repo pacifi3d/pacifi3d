@@ -11,7 +11,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include <ctype.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -35,9 +35,21 @@ static Uint64 next_frame;
 static int interrupt_vector = 0xff;
 
 //-- Function Prototypes -----------------------------------------------------
-void pacman_reset(void);
 static void pacman_run(void);
-void pacman_shutdown(void);
+
+//----------------------------------------------------------------------------
+void fatal_error(const char *format, ...) {
+    char message[1024];
+    va_list arguments;
+
+    va_start(arguments, format);
+    vsnprintf(message, sizeof(message), format, arguments);
+    va_end(arguments);
+
+    fprintf(stderr, "Error: %s\n", message);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window);
+    exit(1);
+}
 
 //----------------------------------------------------------------------------
 int main(int argc, char *argv[]) {
@@ -46,8 +58,7 @@ int main(int argc, char *argv[]) {
 
     /* Initialise SDL */
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
-        printf("Could not initialize SDL: %s.\n", SDL_GetError());
-        exit(-1);
+        fatal_error("Could not initialize SDL: %s", SDL_GetError());
     }
 
     /* Displays name and version number */
@@ -123,10 +134,10 @@ void pacman_shutdown(void) {
 
 void set_interrupt_vector(int vector) { interrupt_vector = vector; }
 
-float amount_frame_complete(void) {
-    float amount = (float)frame_cycles / Z80_VBL_CYCLES;
+double amount_frame_complete(void) {
+    double amount = (double)frame_cycles / Z80_VBL_CYCLES;
 
-    return amount > 1.0f ? 1.0f : amount;
+    return amount > 1.0 ? 1.0 : amount;
 }
 
 /* Wait until the next frame is due.

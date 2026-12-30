@@ -22,9 +22,6 @@ typedef struct {
     size_t count;
 } zip_archive;
 
-/* Compute standard IEEE 802.3 CRC-32 (matching MAME / ZIP). */
-uint32_t crc32_calc(const uint8_t *data, size_t len);
-
 /* Open a ZIP archive and parse its Central Directory. Returns NULL on failure. */
 zip_archive *zip_open(const char *path);
 

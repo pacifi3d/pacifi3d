@@ -81,13 +81,13 @@ static int find_name(const char *name, const char *const *names, int count, int 
     return otherwise;
 }
 
-static float find_number(const char *text, float lowest, float highest, float otherwise) {
+static double find_number(const char *text, double lowest, double highest, double otherwise) {
     char *end;
     double number = SDL_strtod(text, &end);
 
     /* written so that "not a number" is turned down too */
     if (end == text || *end != '\0' || !(number >= lowest && number <= highest)) return otherwise;
-    return (float)number;
+    return number;
 }
 
 void settings_load(settings *s) {

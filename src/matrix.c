@@ -12,10 +12,6 @@
 #include <SDL3/SDL.h>
 #include <math.h>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
 #define MAXDEPTH 16
 
 static matrix stack[MAXDEPTH] = {{{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}}};
@@ -50,8 +46,8 @@ void matrix_pop(void) {
     depth--;
 }
 
-void matrix_translate(float x, float y, float z) {
-    float *m = stack[depth].m;
+void matrix_translate(double x, double y, double z) {
+    double *m = stack[depth].m;
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -59,8 +55,8 @@ void matrix_translate(float x, float y, float z) {
     }
 }
 
-void matrix_scale(float x, float y, float z) {
-    float *m = stack[depth].m;
+void matrix_scale(double x, double y, double z) {
+    double *m = stack[depth].m;
     int i;
 
     for (i = 0; i < 4; i++) {
@@ -70,11 +66,11 @@ void matrix_scale(float x, float y, float z) {
     }
 }
 
-void matrix_rotate(float angle, float x, float y, float z) {
-    float length = sqrtf(x * x + y * y + z * z);
-    float c = cos(angle * M_PI / 180.0);
-    float s = sin(angle * M_PI / 180.0);
-    float t = 1.0f - c;
+void matrix_rotate(double angle, double x, double y, double z) {
+    double length = sqrt(x * x + y * y + z * z);
+    double c = cos(angle * SDL_PI_D / 180.0);
+    double s = sin(angle * SDL_PI_D / 180.0);
+    double t = 1.0 - c;
     matrix before = stack[depth];
     matrix r;
 
@@ -104,8 +100,8 @@ void matrix_rotate(float angle, float x, float y, float z) {
 
 const matrix *matrix_current(void) { return &stack[depth]; }
 
-void matrix_frustum(matrix *result, float left, float right, float bottom, float top, float near_z,
-                    float far_z) {
+void matrix_frustum(matrix *result, double left, double right, double bottom, double top,
+                    double near_z, double far_z) {
     matrix r = {{0}};
 
     r.m[0] = 2 * near_z / (right - left);

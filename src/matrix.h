@@ -13,22 +13,22 @@
 
 /* 4x4, stored by column as OpenGL expects */
 typedef struct {
-    float m[16];
+    double m[16];
 } matrix;
 
 void matrix_identity(void);
 void matrix_push(void);
 void matrix_pop(void);
-void matrix_translate(float x, float y, float z);
-void matrix_scale(float x, float y, float z);
+void matrix_translate(double x, double y, double z);
+void matrix_scale(double x, double y, double z);
 /* degrees anticlockwise, around the line from 0,0,0 to x,y,z */
-void matrix_rotate(float angle, float x, float y, float z);
+void matrix_rotate(double angle, double x, double y, double z);
 
 const matrix *matrix_current(void);
 
 /* result must not be a or b */
 void matrix_multiply(matrix *result, const matrix *a, const matrix *b);
-void matrix_frustum(matrix *result, float left, float right, float bottom, float top, float near_z,
-                    float far_z);
+void matrix_frustum(matrix *result, double left, double right, double bottom, double top,
+                    double near_z, double far_z);
 
 #endif /* MATRIX_H */
