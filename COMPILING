@@ -35,6 +35,18 @@ Platform Notes
 - Windows (native MinGW): CMake automatically embeds src/win32/pacman.rc and
   builds a GUI executable.
 
+Formatting
+----------
+Code is laid out by clang-format 23, which GitHub checks. On Fedora it is in
+clang-tools-extra. Elsewhere use: pipx install clang-format==23.1.8
+
+  tools/format.py           change the files
+  tools/format.py --check   only say what needs changing
+
+To leave out the change that first did this from git blame:
+
+  git config blame.ignoreRevsFile .git-blame-ignore-revs
+
 OpenGL
 ------
 The game uses OpenGL 3.3, or OpenGL ES 3.0 (as found on Android) if that is

@@ -33,6 +33,8 @@ sprites as 3D models. See [README.md](README.md) for what it does and
   merges, and publishes releases.
 - No compiler warnings, from GCC, MinGW or Microsoft's compiler. Only GitHub has
   the last one, so look at the log of the pull request's Windows build.
+- Run `tools/format.py` before committing. GitHub turns down code that isn't laid
+  out as `.clang-format` says.
 - Update `README.md`, and `WHATSNEW` for what players would notice.
 - Under WSL, play the Windows build, as the Linux one is slow there:
 

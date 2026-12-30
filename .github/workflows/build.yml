@@ -25,6 +25,15 @@ jobs:
       - name: Check every file in the git history
         run: python3 tools/check-no-roms.py --git
 
+  formatting:
+    name: Check formatting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # the version in tools/format.py
+      - run: pipx install clang-format==23.1.8
+      - run: python3 tools/format.py --check
+
   build:
     name: ${{ matrix.name }}
     needs: no-roms
