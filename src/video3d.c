@@ -113,116 +113,57 @@ static void draw_box(int ix1, int ix2, int iy1, int iy2, int radius) {
     mesh_vertex3f(x1, y1, z1);
 }
 
-/* iterate over tiles and generate a model for each color */
-static void calc_extruded_tiles(void) {
-    int tile, x1, y1, x2, y2, color;
-    Uint8 t[8][8];
+/* Makes a model for each of the four colors in a square picture. Pixels are
+ * joined into boxes, first along each row and then with the rows after it. */
+static void extrude(const void *picture, int size, int models[4]) {
+    int x1, y1, x2, y2, color;
+    Uint8 pixels[16 * 16];
 
-    for (tile = 0; tile < 256; tile++) {
-        for (color = 0; color < 4; color++) {
-            memcpy(t, tiles[tile], sizeof(t));
-            extrudedtiles[tile][color] = mesh_new();
-            for (y1 = 0; y1 < 8; y1++) {
-                x1 = -1;
-                for (x2 = 0; x2 < 9; x2++) {
-                    /* test if this is the current color */
-                    /* x values are flipped */
-                    if (x2 < 8 && (t[y1][7 - x2] == color)) {
-                        /* start marking box if not already */
-                        if (x1 == -1) {
-                            x1 = x2;
-                        }
-                    } else if (x1 != -1) {
-                        /* test for box y extension */
-                        for (y2 = y1 + 1; y2 < 9; y2++) {
-                            if (y2 < 8 && !memcmp(&t[y1][8 - x2], &t[y2][8 - x2], x2 - x1)) {
-                                memset(&t[y2][8 - x2], 255, x2 - x1);
-                            } else {
-                                break;
-                            }
-                        }
-                        draw_box(x1, x2, y1, y2, 4);
-                        x1 = -1;
+    for (color = 0; color < 4; color++) {
+        memcpy(pixels, picture, size * size);
+        models[color] = mesh_new();
+        for (y1 = 0; y1 < size; y1++) {
+            Uint8 *row = pixels + y1 * size;
+
+            x1 = -1; /* where the box starts, if there is one */
+            for (x2 = 0; x2 <= size; x2++) {
+                /* x values are flipped */
+                if (x2 < size && row[size - 1 - x2] == color) {
+                    if (x1 == -1) x1 = x2;
+                } else if (x1 != -1) {
+                    /* the same pixels in the rows after can be in this box */
+                    for (y2 = y1 + 1; y2 < size; y2++) {
+                        Uint8 *next = pixels + y2 * size;
+
+                        if (memcmp(row + size - x2, next + size - x2, x2 - x1) != 0) break;
+                        memset(next + size - x2, 255, x2 - x1);
                     }
+                    draw_box(x1, x2, y1, y2, size / 2);
+                    x1 = -1;
                 }
             }
         }
     }
 }
 
-static void calc_extruded_sprites(void) {
-    int sprite, x1, y1, x2, y2, color;
-    Uint8 s[16][16];
-
-    for (sprite = 0; sprite < 64; sprite++) {
-        for (color = 0; color < 4; color++) {
-            memcpy(s, sprites[sprite], sizeof(s));
-            extrudedsprites[sprite][color] = mesh_new();
-            for (y1 = 0; y1 < 16; y1++) {
-                x1 = -1;
-                for (x2 = 0; x2 < 17; x2++) {
-                    /* test if this is the current color */
-                    /* x values are flipped */
-                    if (x2 < 16 && (s[y1][15 - x2] == color)) {
-                        /* start marking box if not already */
-                        if (x1 == -1) {
-                            x1 = x2;
-                        }
-                    } else if (x1 != -1) {
-                        /* test for box y extension */
-                        for (y2 = y1 + 1; y2 < 17; y2++) {
-                            if (y2 < 16 && !memcmp(&s[y1][16 - x2], &s[y2][16 - x2], x2 - x1)) {
-                                memset(&s[y2][16 - x2], 255, x2 - x1);
-                            } else {
-                                break;
-                            }
-                        }
-                        draw_box(x1, x2, y1, y2, 8);
-                        x1 = -1;
-                    }
-                }
-            }
-        }
-    }
-}
-
-/* draw the extruded tile */
 /* black is transparent */
 static void draw_extruded_tile(int tile, int color) {
-    if (paldata2[color + 0] != 0) {
-        COLORGL(0);
-        mesh_draw(extrudedtiles[tile][0]);
-    }
-    if (paldata2[color + 1] != 0) {
-        COLORGL(1);
-        mesh_draw(extrudedtiles[tile][1]);
-    }
-    if (paldata2[color + 2] != 0) {
-        COLORGL(2);
-        mesh_draw(extrudedtiles[tile][2]);
-    }
-    if (paldata2[color + 3] != 0) {
-        COLORGL(3);
-        mesh_draw(extrudedtiles[tile][3]);
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (paldata2[color + i] == 0) continue;
+        COLORGL(i);
+        mesh_draw(extrudedtiles[tile][i]);
     }
 }
 
 static void draw_extruded_sprite(int sprite, int color) {
-    if (colortable[color + 0] != 0) {
-        COLORGL(0);
-        mesh_draw(extrudedsprites[sprite][0]);
-    }
-    if (colortable[color + 1] != 0) {
-        COLORGL(1);
-        mesh_draw(extrudedsprites[sprite][1]);
-    }
-    if (colortable[color + 2] != 0) {
-        COLORGL(2);
-        mesh_draw(extrudedsprites[sprite][2]);
-    }
-    if (colortable[color + 3] != 0) {
-        COLORGL(3);
-        mesh_draw(extrudedsprites[sprite][3]);
+    int i;
+
+    for (i = 0; i < 4; i++) {
+        if (colortable[color + i] == 0) continue;
+        COLORGL(i);
+        mesh_draw(extrudedsprites[sprite][i]);
     }
 }
 
@@ -298,8 +239,8 @@ void init_pacman_3d_objs(void) {
 
     spriteptr[63] = blank; /* blank */
 
-    calc_extruded_tiles();
-    calc_extruded_sprites();
+    for (i = 0; i < 256; i++) extrude(tiles[i], 8, extrudedtiles[i]);
+    for (i = 0; i < 64; i++) extrude(sprites[i], 16, extrudedsprites[i]);
     construct_pacman();
     construct_ghost();
     construct_torn_ghost();

@@ -15,6 +15,12 @@
 #define STACKS 16
 #endif
 
+/* parts of a point */
+enum { X, Y, Z };
+
+/* of Pac-Man and the ghosts */
+#define RADIUS 8.0
+
 extern float colors[0x10][3];
 extern float glcolors[0x80][3];
 extern int colortable[0x80];
@@ -27,8 +33,8 @@ extern Uint8 sprites[64][16][16];
 
 /* 3d object construction */
 void init_pacman_3d_objs(void);
-int construct_ghost(void);
-int construct_pacman(void);
+void construct_ghost(void);
+void construct_pacman(void);
 
 /* drawing functs */
 void draw_3d_tile(int tile, int color);

@@ -11,17 +11,11 @@
 
 #include <SDL3/SDL.h>
 #include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 
 #define SPRITE
 #include "mesh.h"
 #include "video.h"
 #include "video3d.h"
-
-#define RADIUS (8.0)
-
-enum { X, Y, Z };
 
 static int pacman_models[64];
 static int mouth_models[64];
@@ -71,7 +65,7 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
     /* inside mouth */
     if (offset > 0 && offset < SLICES) {
         /* two half circles, each facing the open space between them */
-        beta = offset * 2.0 * M_PI / SLICES;
+        beta = offset * 2.0 * SDL_PI_D / SLICES;
 
         mesh_begin(MESH_TRIANGLE_FAN);
         mesh_normal3f(sin(beta), 0, -cos(beta));
@@ -91,15 +85,15 @@ static void generate_pacman(int sprite, float mouth_angle, float rotz, float rot
     }
 }
 
-int construct_pacman(void) {
+void construct_pacman(void) {
     int i, j;
     double alpha, beta;
 
     /* calulate points for sphere */
     for (i = 0; i < SLICES; i++) {
         for (j = 0; j < STACKS; j++) {
-            alpha = (j * M_PI / STACKS) - (M_PI / 2.0);
-            beta = i * 2.0 * M_PI / SLICES;
+            alpha = (j * SDL_PI_D / STACKS) - (SDL_PI_D / 2.0);
+            beta = i * 2.0 * SDL_PI_D / SLICES;
 
             mesh[i][j][X] = RADIUS * cos(alpha) * cos(beta);
             mesh[i][j][Y] = RADIUS * sin(alpha);
@@ -130,8 +124,6 @@ int construct_pacman(void) {
     generate_pacman(60, (360.0 / 11.0) * 9.0, 0.0, -90.0);
     generate_pacman(61, (360.0 / 11.0) * 10.0, 0.0, -90.0);
     generate_pacman(62, (360.0 / 11.0) * 11.0, 0.0, -90.0);
-
-    return 1;
 }
 
 /* yellow is a different one of the sprite's four colors for the giant */

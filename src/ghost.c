@@ -12,18 +12,14 @@
 
 #include <SDL3/SDL.h>
 #include <math.h>
-#include <stdio.h>
-#include <stdlib.h>
 
 #define SPRITE
 #include "mesh.h"
 #include "video.h"
 #include "video3d.h"
 
-#define RADIUS (8.0)
 #define GHOST_EYE (2.0)
 
-enum { X, Y, Z };
 int ghost_head_model, ghost_skirt_model;
 static int eyes_model, pupils_model, face_model;
 
@@ -38,7 +34,7 @@ static float rotate[64];
 static float pupil_side, pupil_turn, pupil_tilt;
 
 static void place_pupil(float u, float v, float *p) {
-    float beta = 2.0 * M_PI * u;
+    float beta = 2.0 * SDL_PI_D * u;
     float alpha = 0.62 * v; /* how much of the eye it covers */
     float x = GHOST_EYE * 1.04 * cos(alpha);
     float y = GHOST_EYE * 1.04 * sin(alpha) * cos(beta);
@@ -82,7 +78,7 @@ static void on_ghost(float across, float z, float off, float *p) {
 static float scared_side;
 
 static void place_scared_eye(float u, float v, float *p) {
-    float c = cos(2.0 * M_PI * u), s = sin(2.0 * M_PI * u);
+    float c = cos(2.0 * SDL_PI_D * u), s = sin(2.0 * SDL_PI_D * u);
     float square = v / pow(pow(fabs(c), 5.0) + pow(fabs(s), 5.0), 0.2);
 
     on_ghost(scared_side * 2.3 + 1.15 * square * c, 1.1 + 1.25 * square * s,
@@ -92,12 +88,12 @@ static void place_scared_eye(float u, float v, float *p) {
 /* and the mouth is a zigzag, down at both ends */
 static void mouth_line(float t, float *across, float *z) {
     *across = 5.8 * (2.0 * t - 1.0);
-    *z = -3.9 - 1.1 * asin(0.97 * cos(6.0 * M_PI * t)) / (0.5 * M_PI);
+    *z = -3.9 - 1.1 * asin(0.97 * cos(6.0 * SDL_PI_D * t)) / (0.5 * SDL_PI_D);
 }
 
 static void place_scared_mouth(float u, float v, float *p) {
     float a, z, a1, z1, a2, z2, length;
-    float turn = 2.0 * M_PI * u;
+    float turn = 2.0 * SDL_PI_D * u;
     float thick = 0.55 * sqrt(1.0 - pow(2.0 * v - 1.0, 40.0)); /* close the ends */
 
     mouth_line(v, &a, &z);
@@ -125,7 +121,7 @@ void draw_eyes(int pupils, int color, int pupil) {
     mesh_draw(pupils);
 }
 
-int construct_ghost(void) {
+void construct_ghost(void) {
     int i, j;
     double alpha, beta;
 
@@ -133,8 +129,8 @@ int construct_ghost(void) {
     /* calulate points for hemisphere head */
     for (i = 0; i < SLICES; i++) {
         for (j = 0; j < STACKS; j++) {
-            alpha = j * M_PI / STACKS / 2.0;
-            beta = i * 2.0 * M_PI / SLICES;
+            alpha = j * SDL_PI_D / STACKS / 2.0;
+            beta = i * 2.0 * SDL_PI_D / SLICES;
 
             head[i][j][X] = RADIUS * cos(alpha) * cos(beta);
             head[i][j][Y] = RADIUS * cos(alpha) * sin(beta);
@@ -179,7 +175,7 @@ int construct_ghost(void) {
     /* calculate points for skirt */
     /* there are eight full waves on the skirt */
     for (i = 0; i < SLICES; i++) {
-        alpha = (i * 8 * 2 * M_PI / SLICES) - (M_PI / 2.0);
+        alpha = (i * 8 * 2 * SDL_PI_D / SLICES) - (SDL_PI_D / 2.0);
 
         skirt[i][X] = head[i][0][X];
         skirt[i][Y] = head[i][0][Y];
@@ -218,8 +214,6 @@ int construct_ghost(void) {
     rotate[34] = rotate[35] = 90.0;  /* down */
     rotate[36] = rotate[37] = 180.0; /* left */
     rotate[38] = rotate[39] = 270.0; /* up */
-
-    return 1;
 }
 
 /* eyes color 1 */
@@ -246,7 +240,6 @@ void draw_ghost(int sprite, int color) {
         mesh_draw(ghost_skirt_model);
     }
     matrix_pop();
-    return;
 }
 
 /* like a ghost but the main body is in color 2, with a face in color 3. The
@@ -270,5 +263,4 @@ void draw_scared_ghost(int sprite, int color) {
     }
     mesh_draw(ghost_skirt_model);
     matrix_pop();
-    return;
 }

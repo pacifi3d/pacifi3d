@@ -18,11 +18,6 @@
 #include "video.h"
 #include "video3d.h"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
-#define RADIUS 8.0f
 #define GROUND (-RADIUS) /* bottom of the sheet, before lifting */
 
 /* The corner that tears is on the right, towards the viewer. Angles are around
@@ -31,8 +26,6 @@
 #define TEARFRONT (-1.65f)
 #define TEARBACK (0.70f)
 #define TEARHEIGHT 7.0f
-
-enum { X, Y, Z };
 
 static int torn_skirt, leg, stitches;
 static int pupils_ahead, pupils_up, pupils_tear;
@@ -54,7 +47,7 @@ static float tear(float angle) {
 
 /* the tear has a ragged edge */
 static void place_torn_skirt(float u, float v, float *p) {
-    float angle = 2.0f * M_PI * u - M_PI;
+    float angle = 2.0f * SDL_PI_D * u - SDL_PI_D;
     float wave = -0.1f * RADIUS * cosf(8.0f * angle);
     float up = tear(angle);
     float bottom;
@@ -88,7 +81,7 @@ static float smooth(const float *at, int count, float t) {
 
 static void place_leg(float u, float v, float *p) {
     static const float size[] = {1.1f, 1.05f, 1.5f, 1.85f, 1.6f, 1.6f, 1.6f};
-    float angle = 2.0f * M_PI * u;
+    float angle = 2.0f * SDL_PI_D * u;
     float r = smooth(size, 7, v * 6.0f);
 
     p[X] = LEGX + r * cosf(angle);
@@ -100,8 +93,8 @@ static void place_leg(float u, float v, float *p) {
 static float foot_x, foot_y, foot_toes, foot_size;
 
 static void place_foot(float u, float v, float *p) {
-    float angle = 2.0f * M_PI * u;
-    float up = 0.5f * M_PI * v;
+    float angle = 2.0f * SDL_PI_D * u;
+    float up = 0.5f * SDL_PI_D * v;
     float ahead = 1.0f + 2.7f * cosf(up) * cosf(angle);
     float across = (1.35f + 0.12f * ahead) * cosf(up) * sinf(angle);
 
@@ -127,7 +120,7 @@ static void place_thread(float u, float v, float *p) {
     float along = (thread_to[0] - thread_from[0]) * RADIUS;
     float up = thread_to[1] - thread_from[1];
     float length = sqrtf(along * along + up * up);
-    float turn = 2.0f * M_PI * u;
+    float turn = 2.0f * SDL_PI_D * u;
     float end = 2.0f * v - 1.0f; /* -1 to 1 */
     float thick = THREAD * sqrtf(SDL_max(1.0f - powf(end, 6.0f), 0.0f));
     float side = thick * cosf(turn) / length;
@@ -169,7 +162,7 @@ static void make_stitches(void) {
 static float scrap_length, scrap_width, scrap_height, scrap_ragged;
 
 static void place_scrap(float u, float v, float *p) {
-    float angle = M_PI * u;
+    float angle = SDL_PI_D * u;
     float open = powf(v, 0.8f); /* 0 at the nail */
     float w = 0.5f + (scrap_width - 0.5f) * open;
     float h = 2.6f + (scrap_height - 2.6f) * open;
@@ -198,7 +191,7 @@ static void place_nail(float u, float v, float *p) {
     static const float z[] = {0.0f, 3.6f, 3.6f, 4.2f, 4.2f};
     float t = v * 4.0f;
     int i = SDL_min((int)t, 3);
-    float angle = 2.0f * M_PI * u;
+    float angle = 2.0f * SDL_PI_D * u;
     float radius = r[i] + (r[i + 1] - r[i]) * (t - i);
 
     p[X] = radius * cosf(angle);
@@ -209,8 +202,8 @@ static void place_nail(float u, float v, float *p) {
 /* The ghost without its sheet, a small body on two legs that leans forwards as
  * it walks */
 static void place_bare_body(float u, float v, float *p) {
-    float angle = 2.0f * M_PI * u;
-    float up = M_PI * (v - 0.5f);
+    float angle = 2.0f * SDL_PI_D * u;
+    float up = SDL_PI_D * (v - 0.5f);
     float r = (3.8f - 0.5f * sinf(up)) * cosf(up); /* wider at the hips */
     float height = 6.4f + 4.0f * sinf(up);
 
@@ -224,7 +217,7 @@ static float ankle_x, hip_x, bare_leg_y;
 
 static void place_bare_leg(float u, float v, float *p) {
     static const float size[] = {0.9f, 0.9f, 1.3f, 1.8f, 2.1f};
-    float angle = 2.0f * M_PI * u;
+    float angle = 2.0f * SDL_PI_D * u;
     float r = smooth(size, 5, v * 4.0f);
 
     p[X] = ankle_x + (hip_x - ankle_x) * v + r * cosf(angle);
@@ -246,7 +239,7 @@ static void make_bare_leg(float ankle, float hip, float y) {
 static float bare_side;
 
 static void place_bare_pupil(float u, float v, float *p) {
-    float angle = 2.0f * M_PI * u;
+    float angle = 2.0f * SDL_PI_D * u;
     float a = 0.62f * v;
 
     p[X] = BAREX + BAREEYE * 1.04f * cosf(a);
@@ -259,7 +252,7 @@ static void place_bare_pupil(float u, float v, float *p) {
 static int drag_step;
 
 static void place_dragged(float u, float v, float *p) {
-    float angle = 2.0f * M_PI * u;
+    float angle = 2.0f * SDL_PI_D * u;
     float edge = 1.0f + 0.10f * sinf(7.0f * angle + drag_step * 2.0f) + 0.05f * sinf(11.0f * angle);
     float x = 5.2f * v * edge * cosf(angle);
     float y = 4.2f * v * edge * sinf(angle);

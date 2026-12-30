@@ -12,10 +12,6 @@
 #include <SDL3/SDL.h>
 #include <math.h>
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
 #define MAXDEPTH 16
 
 static matrix stack[MAXDEPTH] = {{{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1}}};
@@ -72,8 +68,8 @@ void matrix_scale(float x, float y, float z) {
 
 void matrix_rotate(float angle, float x, float y, float z) {
     float length = sqrtf(x * x + y * y + z * z);
-    float c = cos(angle * M_PI / 180.0);
-    float s = sin(angle * M_PI / 180.0);
+    float c = cos(angle * SDL_PI_D / 180.0);
+    float s = sin(angle * SDL_PI_D / 180.0);
     float t = 1.0f - c;
     matrix before = stack[depth];
     matrix r;

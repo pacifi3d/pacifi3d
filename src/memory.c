@@ -7,7 +7,6 @@
 
 //-- Include Files ----------------------------------------------------------
 #include <stdio.h>
-#include <stdlib.h>
 
 #include "jgz80/z80.h"
 #include "pacifi3d.h"

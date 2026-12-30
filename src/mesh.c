@@ -11,14 +11,10 @@
 
 #include <SDL3/SDL.h>
 #include <math.h>
-#include <stdio.h>
 #include <stdlib.h>
 
+#include "pacifi3d.h"
 #include "render.h"
-
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
 
 /* 256 tiles and 64 sprites in 4 colors, Pac-Man, ghosts and pills */
 #define MAXMODELS 1400
@@ -41,10 +37,7 @@ static void *grow(void *list, int needed, int *space, size_t size) {
     if (needed <= *space) return list;
     *space = SDL_max(4096, *space * 2);
     list = realloc(list, *space * size);
-    if (list == NULL) {
-        fprintf(stderr, "Out of memory\n");
-        exit(1);
-    }
+    if (list == NULL) fatal_error("Out of memory");
     return list;
 }
 
@@ -128,9 +121,9 @@ void mesh_sphere(float x, float y, float z, float radius, int slices, int stacks
     for (i = 0; i < stacks; i++) {
         mesh_begin(MESH_QUAD_STRIP);
         for (j = 0; j <= slices; j++) {
-            double beta = (j % slices) * 2.0 * M_PI / slices;
+            double beta = (j % slices) * 2.0 * SDL_PI_D / slices;
             for (k = 0; k < 2; k++) {
-                double alpha = (i + k) * M_PI / stacks;
+                double alpha = (i + k) * SDL_PI_D / stacks;
                 float nx = sin(alpha) * cos(beta);
                 float ny = sin(alpha) * sin(beta);
                 float nz = cos(alpha);

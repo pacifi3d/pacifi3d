@@ -152,7 +152,7 @@ void input_shutdown(void) {
 
 void input_direction(int bearing) { direction = bearing; }
 
-INLINE void specialKey(SDL_Scancode key) {
+static void specialKey(SDL_Scancode key) {
     switch (key) {
         case SDL_SCANCODE_F1:
             video_mode_toggle();
@@ -186,7 +186,7 @@ INLINE void specialKey(SDL_Scancode key) {
     }
 }
 
-INLINE void keyDown(SDL_Scancode key) {
+static void keyDown(SDL_Scancode key) {
     Uint32 val = ~keydown[key];
     /* process special keys */
     if (val & SPECIAL) {
@@ -207,7 +207,7 @@ INLINE void keyDown(SDL_Scancode key) {
     }
 }
 
-INLINE void keyUp(SDL_Scancode key) { keys |= keyup[key]; }
+static void keyUp(SDL_Scancode key) { keys |= keyup[key]; }
 
 static Pad *padFind(SDL_JoystickID id) {
     int i;

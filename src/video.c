@@ -9,7 +9,6 @@
 #include "video.h"
 
 #include <SDL3/SDL.h>
-#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,7 +56,6 @@ static int style = STYLE_SHADED;
 static bool fullscreen = false;
 static float rotx = -50.0f; /* tilt and turn of the maze */
 static float rotz = -25.0f;
-static int snap_no = 0;
 
 /* size of the window in pixels */
 static int width = 0;
@@ -66,18 +64,11 @@ static int height = 0;
 static int magictile = 255;
 
 /*-- Function Prototypes -----------------------------------------------------*/
-static void snapshot_init(void);
 static void video_palette_init(void);
 static void video_tile_init(void);
 static void video_sprite_init(void);
 
 /*----------------------------------------------------------------------------*/
-static void video_error(const char *message) {
-    fprintf(stderr, "%s\n", message);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window);
-    exit(1);
-}
-
 static void get_settings(settings *s) {
     s->style = style;
     s->view = display_mode;
@@ -107,15 +98,13 @@ static void load_settings(void) {
     arcade = s.arcade;
 }
 
-int video_init(void) {
+void video_init(void) {
     SDL_Rect usable;
-    char message[1024];
     float scale;
     int w = 800, h = 600;
 
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
-        fprintf(stderr, "Could not start video: %s\n", SDL_GetError());
-        exit(1);
+        fatal_error("Could not start video: %s", SDL_GetError());
     }
 
     load_settings();
@@ -123,11 +112,10 @@ int video_init(void) {
     window = render_create_window(
         VERSION1, w, h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
     if (window == NULL) {
-        snprintf(message, sizeof(message),
-                 "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
-                 "Updating your graphics driver may help.\n\n%s",
-                 SDL_GetError());
-        video_error(message);
+        fatal_error(
+            "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
+            "Updating your graphics driver may help.\n\n%s",
+            SDL_GetError());
     }
 
     /* Where window sizes are in physical pixels, enlarge to suit the display */
@@ -157,17 +145,9 @@ int video_init(void) {
     video_buffer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
     tile_layer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
 
-    if (video_buffer == NULL) {
-        fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
-        exit(1);
+    if (video_buffer == NULL || tile_layer == NULL) {
+        fatal_error("Could not make the 2D screen: %s", SDL_GetError());
     }
-
-    if (tile_layer == NULL) {
-        fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
-        exit(1);
-    }
-
-    snapshot_init();
 
     video_palette_init();
     video_tile_init();
@@ -175,8 +155,6 @@ int video_init(void) {
 
     /* initialise 3d objects */
     init_pacman_3d_objs();
-
-    return 1;
 }
 
 void video_resize(int w, int h) {
@@ -325,8 +303,6 @@ static void drawtile(int tile, int color, int x, int y) {
 
     color *= 4;
 
-    if (SDL_MUSTLOCK(tile_layer)) SDL_LockSurface(tile_layer);
-
     pixels = (Uint32 *)tile_layer->pixels;
     pixels += (y * SCREENWIDTH) + x;
 
@@ -336,8 +312,6 @@ static void drawtile(int tile, int color, int x, int y) {
         }
         pixels += SCREENWIDTH;
     }
-
-    if (SDL_MUSTLOCK(tile_layer)) SDL_UnlockSurface(tile_layer);
 }
 
 void video_inc_tile(void) {
@@ -546,8 +520,6 @@ static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int
     if (y + 16 > MAXY) maxy = MAXY - y;
     if (y < MINY) miny = MINY - y;
 
-    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
-
     pixels = (Uint32 *)video_buffer->pixels;
     pixels += ((y + miny) * SCREENWIDTH) + x;
 
@@ -560,8 +532,6 @@ static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int
         }
         pixels += SCREENWIDTH;
     }
-
-    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
 
 static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, int y) {
@@ -678,9 +648,7 @@ static void video_emulate_video(void) {
 }
 
 static void drawpacman2D(void) {
-    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
     render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
-    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
 
 void video_mouse_rot(float xrel, float yrel) {
@@ -858,54 +826,27 @@ void video_draw_screen(void) {
 #define SNAP_SAVE SDL_SaveBMP
 #endif
 
-static void snapshot_init(void) {
-    /* This function sets up snapshot number */
-    char filename[30];
-    FILE *fp;
-
-    snap_no = 0;
-
-    sprintf(filename, SNAP_NAME, snap_no);
-
-    while ((fp = fopen(filename, "r")) != NULL) {
-        fclose(fp);
-        snap_no++;
-        sprintf(filename, SNAP_NAME, snap_no);
-    }
-}
-
 void video_save_snapshot(void) {
-    SDL_Surface *temp;
-    unsigned char *pixels;
-    int i;
+    static int number = 0;
     char filename[30];
-    FILE *fp;
+    SDL_Surface *picture = NULL;
+    void *pixels = SDL_malloc(4 * width * height);
 
-    sprintf(filename, SNAP_NAME, snap_no);
-    while ((fp = fopen(filename, "r")) != NULL) {
-        fclose(fp);
-        snap_no++;
-        sprintf(filename, SNAP_NAME, snap_no);
+    /* the next that isn't there already */
+    for (;; number++) {
+        snprintf(filename, sizeof(filename), SNAP_NAME, number);
+        if (!SDL_GetPathInfo(filename, NULL)) break;
     }
 
-    temp = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBX32);
-    if (temp == NULL) return;
-
-    pixels = malloc(4 * width * height);
-    if (pixels == NULL) {
-        SDL_DestroySurface(temp);
-        return;
+    if (pixels != NULL) {
+        render_read_pixels(width, height, pixels);
+        picture = SDL_CreateSurfaceFrom(width, height, SDL_PIXELFORMAT_RGBX32, pixels, 4 * width);
     }
-
-    render_read_pixels(width, height, pixels);
-
-    for (i = 0; i < height; i++)
-        memcpy(((char *)temp->pixels) + temp->pitch * i, pixels + 4 * width * (height - i - 1),
-               width * 4);
-    free(pixels);
-
-    if (!SNAP_SAVE(temp, filename)) {
+    /* OpenGL starts from the bottom */
+    if (picture == NULL || !SDL_FlipSurface(picture, SDL_FLIP_VERTICAL) ||
+        !SNAP_SAVE(picture, filename)) {
         fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
     }
-    SDL_DestroySurface(temp);
+    SDL_DestroySurface(picture);
+    SDL_free(pixels);
 }

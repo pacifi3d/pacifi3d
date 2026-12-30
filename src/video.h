@@ -19,7 +19,7 @@ extern SDL_Window *window;
 extern int display_mode; /* one of the views below */
 
 /*-- video.c functions ----------------------------------------------------*/
-int video_init(void);
+void video_init(void);
 void video_shutdown(void);
 void video_draw_screen(void);
 void video_save_snapshot(void);

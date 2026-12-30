@@ -11,7 +11,7 @@
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
-#include <ctype.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,14 +38,27 @@ static int interrupt_vector = 0xff;
 static void pacman_run(void);
 
 //----------------------------------------------------------------------------
+void fatal_error(const char *format, ...) {
+    char message[1024];
+    va_list arguments;
+
+    va_start(arguments, format);
+    vsnprintf(message, sizeof(message), format, arguments);
+    va_end(arguments);
+
+    fprintf(stderr, "Error: %s\n", message);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window);
+    exit(1);
+}
+
+//----------------------------------------------------------------------------
 int main(int argc, char *argv[]) {
     SDL_Surface *icon_surface;
     const char *game = options_read(argc, argv);
 
     /* Initialise SDL */
     if (!SDL_Init(SDL_INIT_GAMEPAD)) {
-        printf("Could not initialize SDL: %s.\n", SDL_GetError());
-        exit(-1);
+        fatal_error("Could not initialize SDL: %s", SDL_GetError());
     }
 
     /* Displays name and version number */

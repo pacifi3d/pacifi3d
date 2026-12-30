@@ -16,10 +16,6 @@
 
 #include "matrix.h"
 
-#ifndef M_PI
-#define M_PI 3.14159265358979323846
-#endif
-
 #ifndef APIENTRY
 #define APIENTRY
 #endif
@@ -416,7 +412,7 @@ void render_shutdown(void) {
 
 void render_resize(int w, int h) {
     float ratio = (float)w / (float)h;
-    float top = tan(30.0 * M_PI / 180.0); /* 60 degree field of view */
+    float top = tan(30.0 * SDL_PI_D / 180.0); /* 60 degree field of view */
 
     screen_w = w;
     screen_h = h;
@@ -593,7 +589,8 @@ float render_viewer_angle(void) {
     float x = -m[12], y = -m[13], z = 2.5f - m[14]; /* to the viewer */
 
     /* back through the rotation, scale does not change the angle */
-    return atan2f(m[4] * x + m[5] * y + m[6] * z, m[0] * x + m[1] * y + m[2] * z) * 180.0f / M_PI;
+    return atan2f(m[4] * x + m[5] * y + m[6] * z, m[0] * x + m[1] * y + m[2] * z) * 180.0f /
+           SDL_PI_D;
 }
 
 void render_triangles(int first_index, int index_count) {

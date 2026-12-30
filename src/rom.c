@@ -182,13 +182,6 @@ static void init_rom_sources(void) {
     add_rom_dir(rom_home());
 }
 
-/* Show an error in a window too, as there may be no terminal to see it in. */
-static void rom_error(const char *message) {
-    fprintf(stderr, "Error: %s\n", message);
-    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, NULL);
-    exit(1);
-}
-
 static void free_rom_sources(void) {
     size_t i, j;
     for (i = 0; i < rom_source_count; i++) {
@@ -299,7 +292,6 @@ static int try_load_dir_entry(const rom_source *src, dir_entry *de, const char *
 }
 
 static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint32 crc32) {
-    char message[1024];
     size_t i, j;
     size_t sz = (size_t)size;
     Uint8 *dst = &region[offset];
@@ -352,19 +344,16 @@ static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint
         }
     }
 
-    snprintf(message, sizeof(message),
-             "Could not find the arcade ROM %s (%d bytes, CRC %08x), "
-             "which is needed to play \"%s\".\n\n"
-             "ROMs are not included with Pacifi3D. "
-             "Put your own copy of %s.zip in this folder:\n%s",
-             name, size, crc32, gamename, gamename, rom_home());
     free_rom_sources();
-    rom_error(message);
+    fatal_error(
+        "Could not find the arcade ROM %s (%d bytes, CRC %08x), "
+        "which is needed to play \"%s\".\n\n"
+        "ROMs are not included with Pacifi3D. "
+        "Put your own copy of %s.zip in this folder:\n%s",
+        name, size, crc32, gamename, gamename, rom_home());
 }
 
 void load_game(const char *name) {
-    char message[1024];
-
     snprintf(gamename, sizeof(gamename), "%s", name);
 
     printf("Loading %s\n", name);
@@ -601,7 +590,5 @@ void load_game(const char *name) {
     }
 
     free_rom_sources();
-    snprintf(message, sizeof(message),
-             "Unknown romset: %s\n\nSupported sets are:\n" GAMES_1 " " GAMES_2, name);
-    rom_error(message);
+    fatal_error("Unknown romset: %s\n\nSupported sets are:\n" GAMES_1 " " GAMES_2, name);
 }

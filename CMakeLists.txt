@@ -111,7 +111,6 @@ target_include_directories(pacifi3d PRIVATE
 )
 
 target_compile_definitions(pacifi3d PRIVATE
-    "INLINE=static inline"
     "PACIFI3D_VERSION=\"${PROJECT_VERSION}\""
 )
 
@@ -130,7 +129,7 @@ endif()
 
 if(MSVC)
     target_compile_definitions(pacifi3d PRIVATE
-        _USE_MATH_DEFINES _CRT_SECURE_NO_WARNINGS)
+        _CRT_SECURE_NO_WARNINGS)
     # jgz80 needs these, which other compilers define. Windows is little endian
     target_compile_definitions(pacifi3d PRIVATE
         __ORDER_LITTLE_ENDIAN__=1234 __ORDER_BIG_ENDIAN__=4321 __BYTE_ORDER__=1234)
