@@ -6,10 +6,11 @@
 ****            Header File             ****
 *******************************************/
 
-#ifndef	VIDEO_H
+#ifndef VIDEO_H
 #define VIDEO_H
 
 #include <SDL3/SDL.h>
+
 #include "matrix.h"
 #include "render.h"
 
@@ -17,13 +18,13 @@
 extern SDL_Window *window;
 
 /*-- video.c functions ----------------------------------------------------*/
-int  video_init(void);
+int video_init(void);
 void video_shutdown(void);
-int  video_set_mode(int);
+int video_set_mode(int);
 void video_draw_screen(void);
 void video_save_snapshot(void);
 void video_setup(void);
-void video_resize( int width, int height );
+void video_resize(int width, int height);
 void video_fullscreen_toggle(void);
 void video_leave_fullscreen(void);
 void video_maximized(void);
@@ -41,7 +42,7 @@ extern Uint8 tilerom[0x1000];
 extern Uint8 spriterom[0x1000];
 extern Uint8 prom[0x120];
 
-enum views {CLASSIC, THIRD_PERSON, FIRST_PERSON, CHASE_VIEW, MAX_VIEWS};
+enum views { CLASSIC, THIRD_PERSON, FIRST_PERSON, CHASE_VIEW, MAX_VIEWS };
 
 /* how far the maze can be dragged, in degrees */
 #define MINTILT (-75.0f)
@@ -49,10 +50,7 @@ enum views {CLASSIC, THIRD_PERSON, FIRST_PERSON, CHASE_VIEW, MAX_VIEWS};
 #define MINTURN (-90.0f)
 #define MAXTURN 90.0f
 
-
-#define FLIPX    (matrix_scale(-1.0, 1.0, 1.0))
-#define FLIPY    (matrix_scale(1.0, -1.0, 1.0))
-
+#define FLIPX (matrix_scale(-1.0, 1.0, 1.0))
+#define FLIPY (matrix_scale(1.0, -1.0, 1.0))
 
 #endif /* VIDEO_H */
-

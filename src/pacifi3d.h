@@ -15,14 +15,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "rom.h"
-#include "video.h"
 #include "input.h"
 #include "memory.h"
+#include "rom.h"
+#include "video.h"
 
 #define FPS 60.606060
-#define REFRESHTIME (1000/FPS)
-#define Z80_VBL_CYCLES ((int)(3072000/FPS))    /* in each frame */
+#define REFRESHTIME (1000 / FPS)
+#define Z80_VBL_CYCLES ((int)(3072000 / FPS)) /* in each frame */
 
 /*-- Name & version to display on startup -----------------------------------*/
 #ifndef VERSION1

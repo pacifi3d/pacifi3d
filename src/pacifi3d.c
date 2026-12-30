@@ -7,26 +7,24 @@
 
 //-- Include Files -----------------------------------------------------------
 
-#include <stdio.h>
-#include <stdlib.h>
+#include "pacifi3d.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <ctype.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
-#include "pacifi3d.h"
-#include "jgz80/z80.h"
-#include "icon.h"
-#include "rom.h"
 #include "cutscene.h"
+#include "icon.h"
+#include "jgz80/z80.h"
 #include "options.h"
-
-
+#include "rom.h"
 
 //-- Private variables -------------------------------------------------------
 static z80 cpu;
-static int frame_cycles = 0;      /* used so far in this frame */
+static int frame_cycles = 0; /* used so far in this frame */
 
 /* length of a frame in nanoseconds */
 #define FRAMETIME ((Uint64)(REFRESHTIME * SDL_NS_PER_MS))
@@ -34,7 +32,7 @@ static int frame_cycles = 0;      /* used so far in this frame */
 #define MAXLAG SDL_MS_TO_NS(50)
 static Uint64 next_frame;
 
-static int interrupt_vector=0xff;
+static int interrupt_vector = 0xff;
 
 //-- Function Prototypes -----------------------------------------------------
 void pacman_reset(void);
@@ -42,13 +40,12 @@ static void pacman_run(void);
 void pacman_shutdown(void);
 
 //----------------------------------------------------------------------------
-int main(int argc, char* argv[])
-{
+int main(int argc, char *argv[]) {
     SDL_Surface *icon_surface;
     const char *game = options_read(argc, argv);
 
     /* Initialise SDL */
-    if(!SDL_Init(SDL_INIT_GAMEPAD)) {
+    if (!SDL_Init(SDL_INIT_GAMEPAD)) {
         printf("Could not initialize SDL: %s.\n", SDL_GetError());
         exit(-1);
     }
@@ -75,9 +72,9 @@ int main(int argc, char* argv[])
     atexit(pacman_shutdown);
 
     /* set up window icon */
-    icon_surface=SDL_LoadBMP_IO(SDL_IOFromConstMem(icon, sizeof(icon)), true);
+    icon_surface = SDL_LoadBMP_IO(SDL_IOFromConstMem(icon, sizeof(icon)), true);
     if (icon_surface != NULL) {
-        SDL_SetSurfaceColorKey(icon_surface, true, SDL_MapSurfaceRGB(icon_surface,0,0,0));
+        SDL_SetSurfaceColorKey(icon_surface, true, SDL_MapSurfaceRGB(icon_surface, 0, 0, 0));
         SDL_SetWindowIcon(window, icon_surface);
         SDL_DestroySurface(icon_surface);
     }
@@ -87,12 +84,12 @@ int main(int argc, char* argv[])
 
     /* reset hardware */
     pacman_reset();
-    
+
     /* init sound */
     sound_init();
 
     /* get time for speed throttle */
-    next_frame=SDL_GetTicksNS();
+    next_frame = SDL_GetTicksNS();
 
     /* Enter Z80 loop */
     pacman_run();
@@ -100,17 +97,14 @@ int main(int argc, char* argv[])
     return 0;
 }
 
-
 //----------------------------------------------------------------------------
-void pacman_reset(void)
-{
+void pacman_reset(void) {
     z80_init(&cpu);
     memory_connect(&cpu);
 }
 
 //----------------------------------------------------------------------------
-void pacman_shutdown(void)
-{
+void pacman_shutdown(void) {
     static int done = 0;
 
     /* registered with atexit more than once */
@@ -127,25 +121,18 @@ void pacman_shutdown(void)
     SDL_Quit();
 }
 
-
-void set_interrupt_vector(int vector) 
-{
-    interrupt_vector=vector;
-}
-
+void set_interrupt_vector(int vector) { interrupt_vector = vector; }
 
 float amount_frame_complete(void) {
-   float amount = (float)frame_cycles / Z80_VBL_CYCLES;
+    float amount = (float)frame_cycles / Z80_VBL_CYCLES;
 
-   return amount > 1.0f ? 1.0f : amount;
+    return amount > 1.0f ? 1.0f : amount;
 }
-
 
 /* Wait until the next frame is due.
  * Frames are scheduled from the previous deadline rather than from the time
  * we woke up, so that late wakeups do not change the average speed. */
-static void throttle_speed(void)
-{
+static void throttle_speed(void) {
     Uint64 now = SDL_GetTicksNS();
 
     next_frame += FRAMETIME;
@@ -157,11 +144,9 @@ static void throttle_speed(void)
     }
 }
 
-
 //----------------------------------------------------------------------------
 /* at the end of each frame of the Z80 */
-static void end_frame(void)
-{
+static void end_frame(void) {
     /* go as fast as possible to a chosen cutscene */
     if (cutscene_skip()) {
         processEvents();
@@ -182,10 +167,8 @@ static void end_frame(void)
     throttle_speed();
 }
 
-
 /* z80 loop, only left by exit() */
-static void pacman_run(void)
-{
+static void pacman_run(void) {
     for (;;) {
         while (frame_cycles < Z80_VBL_CYCLES) frame_cycles += z80_step(&cpu);
 

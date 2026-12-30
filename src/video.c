@@ -6,24 +6,22 @@
 *******************************************/
 
 /*-- Include Files -----------------------------------------------------------*/
-#include <stdio.h>
-#include <stdlib.h>
+#include "video.h"
 
 #include <SDL3/SDL.h>
-
-#include <string.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
-#include "video.h"
-#include "video3d.h"
 #include "pacifi3d.h"
 #include "settings.h"
-
+#include "video3d.h"
 
 /*-- Defines -----------------------------------------------------------------*/
 /* width = 224, height= 288*/
-#define SCREENWIDTH (28*8)
-#define SCREENHEIGHT (36*8)
+#define SCREENWIDTH (28 * 8)
+#define SCREENHEIGHT (36 * 8)
 
 /* size of the 2D screen when drawn */
 #define PICTUREWIDTH 0.5625f
@@ -33,7 +31,6 @@
 #define PACMAN_COLOR 9
 
 /*-- Imported Variables ------------------------------------------------------*/
-
 
 /*-- Global Variables --------------------------------------------------------*/
 Uint8 tilerom[0x1000];
@@ -51,54 +48,49 @@ Uint32 paldata2[0x80];
 Uint8 tiles[256][8][8];
 Uint8 sprites[64][16][16];
 
+SDL_Window *window;
+SDL_Surface *video_buffer;
+SDL_Surface *tile_layer;
 
-SDL_Window       *window;
-SDL_Surface      *video_buffer;
-SDL_Surface      *tile_layer;
+SDL_Rect screenrect = {0, 0, SCREENWIDTH, SCREENHEIGHT};
 
-SDL_Rect         screenrect={0,0,SCREENWIDTH,SCREENHEIGHT};
-
-int display_mode=THIRD_PERSON;
-static int style=STYLE_SHADED;
-static bool fullscreen=false;
-static float rotx=-50.0f;   /* tilt and turn of the maze */
-static float rotz=-25.0f;
-int snap_no=0;
+int display_mode = THIRD_PERSON;
+static int style = STYLE_SHADED;
+static bool fullscreen = false;
+static float rotx = -50.0f; /* tilt and turn of the maze */
+static float rotz = -25.0f;
+int snap_no = 0;
 
 /* size of the window in pixels */
 static int width = 0;
 static int height = 0;
 
-int magictile=255;
-
+int magictile = 255;
 
 /*-- Function Prototypes -----------------------------------------------------*/
-int     video_init(void);
-void    snapshot_init(void);
-void    video_palette_init(void);
-void    video_tile_init(void);
-void    video_sprite_init(void);
+int video_init(void);
+void snapshot_init(void);
+void video_palette_init(void);
+void video_tile_init(void);
+void video_sprite_init(void);
 
-void    video_shutdown(void);
-void    video_fullscreen_toggle(void);
+void video_shutdown(void);
+void video_fullscreen_toggle(void);
 
-void    incframeskip(void);
+void incframeskip(void);
 
-void    video_draw_screen(void);
-void    video_save_snapshot(void);
-void    video_setup(void);
+void video_draw_screen(void);
+void video_save_snapshot(void);
+void video_setup(void);
 
 /*----------------------------------------------------------------------------*/
-static void video_error( const char *message )
-{
-    fprintf( stderr, "%s\n", message );
-    SDL_ShowSimpleMessageBox( SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window );
-    exit( 1 );
+static void video_error(const char *message) {
+    fprintf(stderr, "%s\n", message);
+    SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Pacifi3D", message, window);
+    exit(1);
 }
 
-
-static void get_settings( settings *s )
-{
+static void get_settings(settings *s) {
     s->style = style;
     s->view = display_mode;
     s->fullscreen = fullscreen;
@@ -107,22 +99,18 @@ static void get_settings( settings *s )
     s->arcade = arcade;
 }
 
-
-void video_save_settings( void )
-{
+void video_save_settings(void) {
     settings s;
 
-    get_settings( &s );
-    settings_save( &s );
+    get_settings(&s);
+    settings_save(&s);
 }
 
-
-static void load_settings( void )
-{
+static void load_settings(void) {
     settings s;
 
-    get_settings( &s );
-    settings_load( &s );
+    get_settings(&s);
+    settings_load(&s);
     style = s.style;
     display_mode = s.view;
     fullscreen = s.fullscreen;
@@ -131,64 +119,62 @@ static void load_settings( void )
     arcade = s.arcade;
 }
 
-
-int    video_init(void)
-{
+int video_init(void) {
     SDL_Rect usable;
     char message[1024];
     float scale;
     int w = 800, h = 600;
 
-    if( !SDL_InitSubSystem( SDL_INIT_VIDEO ) ) {
-        fprintf( stderr, "Could not start video: %s\n", SDL_GetError( ) );
-        exit( 1 );
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "Could not start video: %s\n", SDL_GetError());
+        exit(1);
     }
 
-    load_settings( );
+    load_settings();
 
-    window = render_create_window( VERSION1, w, h,
-                                   SDL_WINDOW_RESIZABLE |
-                                   SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN );
-    if( window == NULL ) {
-        snprintf( message, sizeof(message),
-                  "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
-                  "Updating your graphics driver may help.\n\n%s", SDL_GetError( ) );
-        video_error( message );
+    window = render_create_window(
+        VERSION1, w, h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
+    if (window == NULL) {
+        snprintf(message, sizeof(message),
+                 "Pacifi3D needs OpenGL 3.3 or OpenGL ES 3.0, which could not be started. "
+                 "Updating your graphics driver may help.\n\n%s",
+                 SDL_GetError());
+        video_error(message);
     }
 
     /* Where window sizes are in physical pixels, enlarge to suit the display */
-    scale = SDL_GetWindowDisplayScale( window ) / SDL_GetWindowPixelDensity( window );
-    if( scale > 1.0f ) {
-        if( SDL_GetDisplayUsableBounds( SDL_GetDisplayForWindow( window ), &usable ) ) {
-            scale = SDL_min( scale, 0.9f * usable.w / w );
-            scale = SDL_min( scale, 0.9f * usable.h / h );
+    scale = SDL_GetWindowDisplayScale(window) / SDL_GetWindowPixelDensity(window);
+    if (scale > 1.0f) {
+        if (SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(window), &usable)) {
+            scale = SDL_min(scale, 0.9f * usable.w / w);
+            scale = SDL_min(scale, 0.9f * usable.h / h);
         }
-        if( scale > 1.0f ) {
-            SDL_SetWindowSize( window, w * scale, h * scale );
-            SDL_SetWindowPosition( window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED );
+        if (scale > 1.0f) {
+            SDL_SetWindowSize(window, w * scale, h * scale);
+            SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
         }
     }
 
     /* We keep our own time, as the display may not run at Pac-Man's speed */
-    SDL_GL_SetSwapInterval( 0 );
+    SDL_GL_SetSwapInterval(0);
 
-    if( fullscreen ) SDL_SetWindowFullscreen( window, true );
-    SDL_ShowWindow( window );
-    SDL_SyncWindow( window );
-    SDL_GetWindowSizeInPixels( window, &w, &h );
-    video_resize( w, h );
+    if (fullscreen) SDL_SetWindowFullscreen(window, true);
+    SDL_ShowWindow(window);
+    SDL_SyncWindow(window);
+    SDL_GetWindowSizeInPixels(window, &w, &h);
+    video_resize(w, h);
 
     /* create 2D pixel buffers for pacman emulation */
     /* bytes are always in R,G,B order, as OpenGL expects */
     video_buffer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
     tile_layer = SDL_CreateSurface(SCREENWIDTH, SCREENHEIGHT, SDL_PIXELFORMAT_RGBX32);
 
-    if(video_buffer == NULL) {
+    if (video_buffer == NULL) {
         fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
         exit(1);
     }
-    
-    if(tile_layer == NULL) {
+
+    if (tile_layer == NULL) {
         fprintf(stderr, "CreateRGBSurface failed: %s\n", SDL_GetError());
         exit(1);
     }
@@ -205,93 +191,76 @@ int    video_init(void)
     return 1;
 }
 
-
-void video_resize( int w, int h )
-{
+void video_resize(int w, int h) {
     /* nothing to draw on, such as when minimised */
-    if( w <= 0 || h <= 0 ) return;
+    if (w <= 0 || h <= 0) return;
 
     /* store new width and height */
-    width=w;
-    height=h;
+    width = w;
+    height = h;
 
-    render_resize( width, height );
+    render_resize(width, height);
 }
 
 /*----------------------------------------------------------------------------*/
-void    video_shutdown(void)
-{
+void video_shutdown(void) {
     /* in case the maze is being dragged */
     if (window != NULL) video_save_settings();
 
-    SDL_DestroySurface( video_buffer );
-    SDL_DestroySurface( tile_layer );
+    SDL_DestroySurface(video_buffer);
+    SDL_DestroySurface(tile_layer);
     render_shutdown();
-    if (window != NULL) SDL_DestroyWindow( window );
-
+    if (window != NULL) SDL_DestroyWindow(window);
 }
 
 /*----------------------------------------------------------------------------*/
 
-
-static void set_fullscreen( bool on )
-{
+static void set_fullscreen(bool on) {
     /* the window's new size arrives as an event */
-    if( !SDL_SetWindowFullscreen( window, on ) ) {
-        fprintf( stderr, "Could not change fullscreen: %s\n", SDL_GetError( ) );
+    if (!SDL_SetWindowFullscreen(window, on)) {
+        fprintf(stderr, "Could not change fullscreen: %s\n", SDL_GetError());
         return;
     }
     fullscreen = on;
-    video_save_settings( );
+    video_save_settings();
 }
 
-
-void video_fullscreen_toggle(void)
-{
-    set_fullscreen( (SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN) == 0 );
+void video_fullscreen_toggle(void) {
+    set_fullscreen((SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) == 0);
 }
 
-
-void video_leave_fullscreen(void)
-{
-    if( SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN ) set_fullscreen( false );
+void video_leave_fullscreen(void) {
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) set_fullscreen(false);
 }
-
 
 /* the maximize button goes to fullscreen */
-void video_maximized(void)
-{
-    if( SDL_GetWindowFlags( window ) & SDL_WINDOW_FULLSCREEN ) return;
+void video_maximized(void) {
+    if (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN) return;
 
     /* Otherwise leaving fullscreen would go back to a maximized window, and
      * so straight to fullscreen again */
-    SDL_RestoreWindow( window );
-    SDL_SyncWindow( window );
-    set_fullscreen( true );
+    SDL_RestoreWindow(window);
+    SDL_SyncWindow(window);
+    set_fullscreen(true);
 }
 
-
-void video_mode_toggle(void)
-{
-    display_mode=(display_mode+1)%MAX_VIEWS;
+void video_mode_toggle(void) {
+    display_mode = (display_mode + 1) % MAX_VIEWS;
     /* reset control direction if returning to non-first person style mode */
     if (display_mode < FIRST_PERSON) {
-       input_direction(NORTH);
+        input_direction(NORTH);
     }
     video_save_settings();
 }
 
-
-void video_style_toggle(void)
-{
+void video_style_toggle(void) {
     char title[64];
 
-    style=(style+1)%MAX_STYLES;
-    snprintf( title, sizeof(title), VERSION1 " - %s", style_names[style] );
-    SDL_SetWindowTitle( window, title );
+    style = (style + 1) % MAX_STYLES;
+    snprintf(title, sizeof(title), VERSION1 " - %s", style_names[style]);
+    SDL_SetWindowTitle(window, title);
     video_save_settings();
 }
-
 
 /*----------------------------------------------------------------------------*/
 /* Each color is made by resistors, which are switched on by bits of the PROM.
@@ -308,12 +277,10 @@ static int brightness(int bits) {
     return (int)(255.0f * on / all + 0.5f);
 }
 
-
 /* The first PROM has 32 colors of which 16 are used, with bits BBGGGRRR. Blue
  * doesn't have the weakest resistor. The second PROM chooses four of those
  * colors for each of the color numbers used by tiles and sprites. */
-void    video_palette_init(void)
-{
+void video_palette_init(void) {
     const Uint8 *choices = prom + 0x20;
     int i, j;
 
@@ -335,9 +302,6 @@ void    video_palette_init(void)
     }
 }
 
-
-
-
 /*---------------------------------------------------------------------------*/
 /* tiles */
 
@@ -352,9 +316,8 @@ static int strip_pixel(const Uint8 *strip, int up, int column) {
     return (bits & 1) | ((bits >> 3) & 2);
 }
 
-
 /* two strips, with the bottom one first */
-void video_tile_init (void) {
+void video_tile_init(void) {
     int tile, up, column;
 
     for (tile = 0; tile < 256; tile++) {
@@ -368,48 +331,40 @@ void video_tile_init (void) {
     }
 }
 
-
-
 static void drawtile(int tile, int color, int x, int y) {
     Uint32 *pixels;
-    int i,j;
+    int i, j;
 
-    color*=4;
+    color *= 4;
 
-    if(SDL_MUSTLOCK(tile_layer))
-    SDL_LockSurface(tile_layer);
+    if (SDL_MUSTLOCK(tile_layer)) SDL_LockSurface(tile_layer);
 
-    pixels=(Uint32*)tile_layer->pixels;
-    pixels+=(y*SCREENWIDTH) + x;
+    pixels = (Uint32 *)tile_layer->pixels;
+    pixels += (y * SCREENWIDTH) + x;
 
-    for (i=0;i<8;i++) {
-        for (j=0;j<8;j++) {
-           pixels[j]=paldata2[color + tiles[tile][7-i][7-j]];
+    for (i = 0; i < 8; i++) {
+        for (j = 0; j < 8; j++) {
+            pixels[j] = paldata2[color + tiles[tile][7 - i][7 - j]];
         }
-        pixels+=SCREENWIDTH;
+        pixels += SCREENWIDTH;
     }
 
-    if(SDL_MUSTLOCK(tile_layer))
-    SDL_UnlockSurface(tile_layer);
-
+    if (SDL_MUSTLOCK(tile_layer)) SDL_UnlockSurface(tile_layer);
 }
 
-
-
 void video_inc_tile(void) {
-  magictile=(magictile+1)%256;
-  printf("magictile=%d\n",magictile);
+    magictile = (magictile + 1) % 256;
+    printf("magictile=%d\n", magictile);
 }
 
 void video_dec_tile(void) {
-  magictile=(magictile-1);
-  if (magictile==-1) magictile=255;
-  printf("magictile=%d\n",magictile);
+    magictile = (magictile - 1);
+    if (magictile == -1) magictile = 255;
+    printf("magictile=%d\n", magictile);
 }
 
-
 /* tiles */
-/*  
+/*
     0 = zero
     16 = pill
     20 = power pill
@@ -435,15 +390,15 @@ void video_dec_tile(void) {
     210 = wall right
     211 = wall left
     212 = bottom right corner
-    
+
     218 = top wall (right side of screen)
     219 = top wall (left side of screen)
     220 = bottom wall (right side of screen)
     221 = bottom wall (left side of screen)
-    
+
     222 = top of object (right side of screen)
     223 = top of object (left side of screen)
-    
+
     228 = bottom of object (right side of screen)
     229 = bottom of object (left side of screen)
     230 = top right corner of object
@@ -455,37 +410,36 @@ void video_dec_tile(void) {
 
 */
 
-static char textlayer[256]={
-    1,1,1,1, 1,1,1,1, 1,1,0,0, 0,0,0,0,            /* 0-15 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,1,1,            /* 16-31 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 32-47 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 48-63 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 64-79 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 80-95 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 96-111 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 112-127 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 128-143 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 144-159 */
-    1,1,1,1, 1,1,1,1, 1,1,1,1, 1,1,1,1,            /* 160-175 */
-    1,1,1,1, 1,1,0,0, 0,0,0,0, 0,0,0,0,            /* 176-191 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 192-207 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 208-223 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0,            /* 224-239 */
-    0,0,0,0, 0,0,0,0, 0,0,0,0, 0,0,0,0             /* 240-255 */
+static char textlayer[256] = {
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, /* 0-15 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, /* 16-31 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 32-47 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 48-63 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 64-79 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 80-95 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 96-111 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 112-127 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 128-143 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 144-159 */
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, /* 160-175 */
+    1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 176-191 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 192-207 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 208-223 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, /* 224-239 */
+    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0  /* 240-255 */
 };
 
 /* These are worked out from the video memory at the start of each frame, rather
  * than from the game's own, so that they suit other versions of the game */
 static bool maze_shown;
-static int view;             /* usually display_mode */
+static int view; /* usually display_mode */
 
 static bool big_pacman_done;
 
 static bool is_wall(int tile) {
-    return tile != 64 && tile < 252 && !textlayer[tile] &&
-           tile != 16 && tile != 20 && !IS_NAIL(tile);
+    return tile != 64 && tile < 252 && !textlayer[tile] && tile != 16 && tile != 20 &&
+           !IS_NAIL(tile);
 }
-
 
 /* one wall is enough, as other screens have none */
 static bool has_maze(void) {
@@ -496,7 +450,6 @@ static bool has_maze(void) {
     }
     return false;
 }
-
 
 /* Title screens and cutscenes have no maze. Views from inside it make no sense
  * there, as they would miss most of what happens. */
@@ -509,42 +462,38 @@ static void choose_view(void) {
     if (view >= FIRST_PERSON && !maze_shown) view = THIRD_PERSON;
 }
 
-
 static void drawtile3d(int tile, int color, int x, int y) {
     if (view == CLASSIC) return;
     /* transparent tiles */
-    if(tile==64 || tile>=252) return;
+    if (tile == 64 || tile >= 252) return;
 
     matrix_push();
 
     /* text layer */
-    if (textlayer[tile]
-       || (y==192 && x==80 && tile==16) /* pill on title screen */
-       || (y==208 && x==80 && tile==20) /* power pill on title screen */) {
-      
-      matrix_identity();
-      matrix_scale(2.0/SCREENWIDTH, 2.0/SCREENWIDTH, 2.0/SCREENWIDTH);
-      render_material(MATERIAL_TEXT);
-    } else if (tile==16 || tile==20 || IS_NAIL(tile)) {
-      render_material(MATERIAL_SPRITE);
+    if (textlayer[tile] || (y == 192 && x == 80 && tile == 16) /* pill on title screen */
+        || (y == 208 && x == 80 && tile == 20) /* power pill on title screen */) {
+        matrix_identity();
+        matrix_scale(2.0 / SCREENWIDTH, 2.0 / SCREENWIDTH, 2.0 / SCREENWIDTH);
+        render_material(MATERIAL_TEXT);
+    } else if (tile == 16 || tile == 20 || IS_NAIL(tile)) {
+        render_material(MATERIAL_SPRITE);
     } else {
-      render_material(MATERIAL_WALL);
+        render_material(MATERIAL_WALL);
     }
-    
-    color*=4;
 
-    x=x+4-(28*4);
-    y=-(y+4-(36*4));
-    
-    matrix_translate(x,y,0);
-    draw_3d_tile(tile,color);
+    color *= 4;
+
+    x = x + 4 - (28 * 4);
+    y = -(y + 4 - (36 * 4));
+
+    matrix_translate(x, y, 0);
+    draw_3d_tile(tile, color);
     matrix_pop();
 }
 
-
 /* The right half of each sprite is stored first. From the bottom, its strips
  * are in the order 0, 3, 2, 1. */
-void video_sprite_init (void) {
+void video_sprite_init(void) {
     int sprite, up, column;
 
     for (sprite = 0; sprite < 64; sprite++) {
@@ -558,7 +507,6 @@ void video_sprite_init (void) {
         }
     }
 }
-
 
 /* a sprite as it is on the screen, x and y are its top left */
 typedef struct {
@@ -587,68 +535,61 @@ static SpriteInfo sprite_info(int number) {
     return s;
 }
 
-#define MINX 0*8
-#define MAXX 28*8-1
-#define MINY 2*8
-#define MAXY 34*8-1
-
+#define MINX 0 * 8
+#define MAXX 28 * 8 - 1
+#define MINY 2 * 8
+#define MAXY 34 * 8 - 1
 
 static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int y) {
     Uint32 *pixels;
 
     int pixel;
-    int i=0,j=0,ti=0,tj=0;
-    int minx=0, maxx=16;
-    int miny=0, maxy=16;
+    int i = 0, j = 0, ti = 0, tj = 0;
+    int minx = 0, maxx = 16;
+    int miny = 0, maxy = 16;
 
-    if (magictile>=0 && magictile < 64) sprite=magictile;
+    if (magictile >= 0 && magictile < 64) sprite = magictile;
 
-    color*=4;
+    color *= 4;
 
     /* clip */
-    if(x < MINX) minx=MINX-x;
-    if(x+16 > MAXX) maxx=MAXX-x;
-    if(y+16 > MAXY) maxy=MAXY-y;
-    if(y < MINY) miny=MINY-y;
+    if (x < MINX) minx = MINX - x;
+    if (x + 16 > MAXX) maxx = MAXX - x;
+    if (y + 16 > MAXY) maxy = MAXY - y;
+    if (y < MINY) miny = MINY - y;
 
-    if(SDL_MUSTLOCK(video_buffer))
-    SDL_LockSurface(video_buffer);
+    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
 
-    pixels=(Uint32*)video_buffer->pixels;
-    pixels+=((y+miny)*SCREENWIDTH) + x;
+    pixels = (Uint32 *)video_buffer->pixels;
+    pixels += ((y + miny) * SCREENWIDTH) + x;
 
-    for (i=miny;i<maxy;i++) {
-        ti=flipy?i:(15-i);
-        for (j=minx;j<maxx;j++) {
-            tj=flipx?j:(15-j);
-            pixel=colortable[color+sprites[sprite][ti][tj]];
-            if(pixel)
-                pixels[j]=paldata[pixel];
+    for (i = miny; i < maxy; i++) {
+        ti = flipy ? i : (15 - i);
+        for (j = minx; j < maxx; j++) {
+            tj = flipx ? j : (15 - j);
+            pixel = colortable[color + sprites[sprite][ti][tj]];
+            if (pixel) pixels[j] = paldata[pixel];
         }
-        pixels+=SCREENWIDTH;
+        pixels += SCREENWIDTH;
     }
 
-
-    if(SDL_MUSTLOCK(video_buffer))
-    SDL_UnlockSurface(video_buffer);
-
+    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
-
 
 static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, int y) {
     if (view == CLASSIC) return;
 
-    if (magictile>=0 && magictile < 64) sprite=magictile;
+    if (magictile >= 0 && magictile < 64) sprite = magictile;
 
     /* disable pacman for 1st person view */
     if (view == FIRST_PERSON && color == PACMAN_COLOR) return;
 
-    if(color==0) return;
+    if (color == 0) return;
 
-	if ((x+16)<=0) return;
-	if (x>MAXX) return;
-	if (y>MAXY) return;
-	if ((y+16)<=0) return;
+    if ((x + 16) <= 0) return;
+    if (x > MAXX) return;
+    if (y > MAXY) return;
+    if ((y + 16) <= 0) return;
 
     /* Some of its sprites can be off the screen, so draw all of it with the
      * first that isn't */
@@ -657,12 +598,12 @@ static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, i
         big_pacman_done = true;
     }
 
-    color*=4;
-    x=x+8-(28*4);
-    y=-(y+8-(36*4));
+    color *= 4;
+    x = x + 8 - (28 * 4);
+    y = -(y + 8 - (36 * 4));
 
     matrix_push();
-    matrix_translate(x,y,0);
+    matrix_translate(x, y, 0);
     if (flipx) FLIPX;
     if (flipy) FLIPY;
 
@@ -685,7 +626,7 @@ static void place_lamps(void) {
 
         if (color == 0 || x <= -16 || x > MAXX || y <= -16 || y > MAXY) continue;
         if (sprite == 28 || sprite == 29) {
-            rgb = glcolors[color + 2];                      /* scared ghost */
+            rgb = glcolors[color + 2]; /* scared ghost */
         } else if ((sprite >= 32 && sprite <= 39) || (sprite >= 44 && sprite <= 62) ||
                    (sprite >= 8 && sprite <= 11)) {
             rgb = glcolors[color + 3];
@@ -697,10 +638,9 @@ static void place_lamps(void) {
         } else {
             continue;
         }
-        render_lamp(x + 8 - 28*4 + dx, -(y + 8 - 36*4) + dy, z, rgb[0], rgb[1], rgb[2]);
+        render_lamp(x + 8 - 28 * 4 + dx, -(y + 8 - 36 * 4) + dy, z, rgb[0], rgb[1], rgb[2]);
     }
 }
-
 
 /*----------------------------------------------------------------------------*/
 #define COLUMNS (SCREENWIDTH / 8)
@@ -712,14 +652,12 @@ static void place_lamps(void) {
 static int tile_address(int column, int row) {
     int from_right = COLUMNS - 1 - column + 2;
 
-    if (row < 2)         return 0x3c0 + 32 * row + from_right;
+    if (row < 2) return 0x3c0 + 32 * row + from_right;
     if (row >= ROWS - 2) return 32 * (row - (ROWS - 2)) + from_right;
     return 32 * from_right + row - 2;
 }
 
-
-void video_emulate_video(void)
-{
+void video_emulate_video(void) {
     int column, row, i;
 
     big_pacman_done = false;
@@ -740,7 +678,7 @@ void video_emulate_video(void)
     if (style == STYLE_NIGHT && maze_shown) draw_floor();
 
     /* copy tile layer onto video_buffer */
-    SDL_BlitSurface(tile_layer,&screenrect,video_buffer,&screenrect);
+    SDL_BlitSurface(tile_layer, &screenrect, video_buffer, &screenrect);
 
     /* lower numbers go on top */
     for (i = SPRITES - 1; i >= 0; i--) {
@@ -751,57 +689,49 @@ void video_emulate_video(void)
     }
 }
 
-
-void drawpacman2D (void) {
-  if(SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
-  render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
-  if(SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
+void drawpacman2D(void) {
+    if (SDL_MUSTLOCK(video_buffer)) SDL_LockSurface(video_buffer);
+    render_picture(video_buffer->pixels, SCREENWIDTH, SCREENHEIGHT, PICTUREWIDTH, PICTUREHEIGHT);
+    if (SDL_MUSTLOCK(video_buffer)) SDL_UnlockSurface(video_buffer);
 }
-
 
 void video_mouse_rot(float xrel, float yrel) {
-    rotx=rotx+yrel/4.0f;
-    rotz=rotz+xrel/4.0f;
-    
-    rotx=SDL_clamp(rotx, MINTILT, MAXTILT);
-    rotz=SDL_clamp(rotz, MINTURN, MAXTURN);
+    rotx = rotx + yrel / 4.0f;
+    rotz = rotz + xrel / 4.0f;
 
+    rotx = SDL_clamp(rotx, MINTILT, MAXTILT);
+    rotz = SDL_clamp(rotz, MINTURN, MAXTURN);
 }
 
-
-void video_isometric_view (void) {
-  /* setup isometric view */
-  matrix_identity();
-  matrix_translate(0.0,0.0,-2.75);
-  matrix_rotate(rotx, 1, 0 ,0);
-  matrix_rotate(rotz, 0, 0, 1);
-  matrix_scale(3.75/SCREENWIDTH,3.75/SCREENWIDTH,3.75/SCREENWIDTH);
-
+void video_isometric_view(void) {
+    /* setup isometric view */
+    matrix_identity();
+    matrix_translate(0.0, 0.0, -2.75);
+    matrix_rotate(rotx, 1, 0, 0);
+    matrix_rotate(rotz, 0, 0, 1);
+    matrix_scale(3.75 / SCREENWIDTH, 3.75 / SCREENWIDTH, 3.75 / SCREENWIDTH);
 }
-
-
-
 
 /* horz =
    2c
    2e
-   
-   
+
+
    both =
    30
-   
+
    vert =
    2d
    2f
-   
+
    dying=34-3f
 */
-static float olddirection=-90.0;
-static float playerx=0.0;
-static float playery=0.0;
-static float direction=-90.0;
-static float playerheight=-8.0;
-void video_pacman_view (void) {
+static float olddirection = -90.0;
+static float playerx = 0.0;
+static float playery = 0.0;
+static float direction = -90.0;
+static float playerheight = -8.0;
+void video_pacman_view(void) {
     SpriteInfo pacman;
     int i;
 
@@ -812,129 +742,124 @@ void video_pacman_view (void) {
 
     /* stay where he was last if he isn't there */
     if (i >= 0) {
-	int sprite = pacman.sprite;
+        int sprite = pacman.sprite;
 
-	playerx=(28*4)-pacman.x-8;
-	playery=(36*4)-pacman.y-8;
+        playerx = (28 * 4) - pacman.x - 8;
+        playery = (36 * 4) - pacman.y - 8;
 
-	/* face in pacmans directions (north) */
-	if(sprite<0x30) {
-	   if (sprite & 0x01) {
-	     if (pacman.flipy) {
-	       /* north */
-	       direction=0;
-	       input_direction(NORTH);
-	     } else {
-	       /* south */
-	       direction=180;
-	       input_direction(SOUTH);
-	     }
-	   } else {
-	     if (pacman.flipx) {
-	       /* west */
-	       direction=270;
-	       input_direction(WEST);
-	     } else {
-	       /* east */
-	       direction=90;
-	       input_direction(EAST);
-	     }
-	   }
-	}
+        /* face in pacmans directions (north) */
+        if (sprite < 0x30) {
+            if (sprite & 0x01) {
+                if (pacman.flipy) {
+                    /* north */
+                    direction = 0;
+                    input_direction(NORTH);
+                } else {
+                    /* south */
+                    direction = 180;
+                    input_direction(SOUTH);
+                }
+            } else {
+                if (pacman.flipx) {
+                    /* west */
+                    direction = 270;
+                    input_direction(WEST);
+                } else {
+                    /* east */
+                    direction = 90;
+                    input_direction(EAST);
+                }
+            }
+        }
 
-	/* change height on death */
-	if (sprite<0x34 || sprite >0x3f) {
-	  playerheight= -8.0;
-	} else {
-	  playerheight= -8.0 * (0x40-sprite) / 12.0f;
-	}
+        /* change height on death */
+        if (sprite < 0x34 || sprite > 0x3f) {
+            playerheight = -8.0;
+        } else {
+            playerheight = -8.0 * (0x40 - sprite) / 12.0f;
+        }
     }
 
     /* scale for sprite and viewer */
-    matrix_scale(3.0*8.0,3.0*8.0,3.0*8.0);
-    matrix_translate(0,0,-8.0);
+    matrix_scale(3.0 * 8.0, 3.0 * 8.0, 3.0 * 8.0);
+    matrix_translate(0, 0, -8.0);
 
     /* chase mode */
     if (view == CHASE_VIEW) {
         /* move slightly behind and up */
-        matrix_translate(0,-8,-56.0);
+        matrix_translate(0, -8, -56.0);
         /* point down a little */
-        matrix_rotate(20.0,1,0,0);
+        matrix_rotate(20.0, 1, 0, 0);
     }
 
     if (olddirection != direction) {
-	float diff=direction-olddirection;
+        float diff = direction - olddirection;
 
-	if (diff>180.0 || diff<-180.0) diff=-diff;
-	if (diff<0) diff=-9.0;
-	else diff=9.0;
-    	direction=olddirection+diff;
-    	if (direction<0) direction+=360.0;
-    	if (direction>360) direction-=360.0;
-        olddirection=direction;
+        if (diff > 180.0 || diff < -180.0) diff = -diff;
+        if (diff < 0)
+            diff = -9.0;
+        else
+            diff = 9.0;
+        direction = olddirection + diff;
+        if (direction < 0) direction += 360.0;
+        if (direction > 360) direction -= 360.0;
+        olddirection = direction;
     }
 
-
     /* rotate to pacmans direction */
-    matrix_rotate(direction,0,1,0);
+    matrix_rotate(direction, 0, 1, 0);
 
     /* move to pacmans position */
-    matrix_translate(playerx,playerheight,playery);
+    matrix_translate(playerx, playerheight, playery);
 
     /* correct plane */
-    matrix_rotate(-90,1,0,0);
-
-
+    matrix_rotate(-90, 1, 0, 0);
 }
 
+void video_draw_screen(void) {
+    choose_view();
 
-void video_draw_screen (void) {
-
-  choose_view();
-
-  /* Clear the color and depth buffers. */
-  render_begin(view == CLASSIC ? STYLE_FLAT : style);
-  matrix_identity();
-
-  /* setup view */
-  if (display_mode >= FIRST_PERSON) {
-    /* follows Pac-Man even when not used, to be in the right place afterwards */
-    video_pacman_view();
-  }
-  if (view == THIRD_PERSON) {
-    video_isometric_view();
-  }
-
-  /* the light stays still as the view turns */
-  render_sun(-0.4, 0.5, 0.8);
-  place_lamps();
-
-  /* emulate pacman display hardware */
-  video_emulate_video();
-  /* The whole maze is seen from further away, so its glow is smaller. Otherwise
-   * it fills the paths and hides the walls. */
-  if (view == THIRD_PERSON) {
-    render_finish(1.4f, 0.25f);
-  } else {
-    render_finish(1.0f, 1.0f);
-  }
-
-  /* draw 2D pacman display */
-  if (view != CLASSIC) {
+    /* Clear the color and depth buffers. */
+    render_begin(view == CLASSIC ? STYLE_FLAT : style);
     matrix_identity();
-    matrix_translate(-1.40f,1.00f,0.5f);
-    matrix_scale(0.75f,0.75f,0.75f);
-  } else {
-    matrix_translate(-0.9,1.4,0.0);
-    matrix_scale(3.2,3.2,1.0);
-  }
-  drawpacman2D();
 
-  /* render frame */
-  SDL_GL_SwapWindow(window);
+    /* setup view */
+    if (display_mode >= FIRST_PERSON) {
+        /* follows Pac-Man even when not used, to be in the right place afterwards */
+        video_pacman_view();
+    }
+    if (view == THIRD_PERSON) {
+        video_isometric_view();
+    }
+
+    /* the light stays still as the view turns */
+    render_sun(-0.4, 0.5, 0.8);
+    place_lamps();
+
+    /* emulate pacman display hardware */
+    video_emulate_video();
+    /* The whole maze is seen from further away, so its glow is smaller. Otherwise
+     * it fills the paths and hides the walls. */
+    if (view == THIRD_PERSON) {
+        render_finish(1.4f, 0.25f);
+    } else {
+        render_finish(1.0f, 1.0f);
+    }
+
+    /* draw 2D pacman display */
+    if (view != CLASSIC) {
+        matrix_identity();
+        matrix_translate(-1.40f, 1.00f, 0.5f);
+        matrix_scale(0.75f, 0.75f, 0.75f);
+    } else {
+        matrix_translate(-0.9, 1.4, 0.0);
+        matrix_scale(3.2, 3.2, 1.0);
+    }
+    drawpacman2D();
+
+    /* render frame */
+    SDL_GL_SwapWindow(window);
 }
-
-
 
 /* SDL can save PNG from 3.4, older ones only BMP */
 #if SDL_VERSION_ATLEAST(3, 4, 0)
@@ -945,41 +870,34 @@ void video_draw_screen (void) {
 #define SNAP_SAVE SDL_SaveBMP
 #endif
 
-void snapshot_init(void)
-{
+void snapshot_init(void) {
     /* This function sets up snapshot number */
     char filename[30];
     FILE *fp;
 
-    snap_no=0;
+    snap_no = 0;
 
-    sprintf(filename,SNAP_NAME, snap_no);
+    sprintf(filename, SNAP_NAME, snap_no);
 
-    while((fp=fopen(filename,"r"))!=NULL)
-    {
+    while ((fp = fopen(filename, "r")) != NULL) {
         fclose(fp);
         snap_no++;
-        sprintf(filename,SNAP_NAME, snap_no);
+        sprintf(filename, SNAP_NAME, snap_no);
     }
 }
 
-
-
-
-void video_save_snapshot(void)
-{
+void video_save_snapshot(void) {
     SDL_Surface *temp;
     unsigned char *pixels;
     int i;
     char filename[30];
     FILE *fp;
 
-    sprintf(filename,SNAP_NAME, snap_no);
-    while((fp=fopen(filename,"r"))!=NULL)
-    {
+    sprintf(filename, SNAP_NAME, snap_no);
+    while ((fp = fopen(filename, "r")) != NULL) {
         fclose(fp);
         snap_no++;
-        sprintf(filename,SNAP_NAME, snap_no);
+        sprintf(filename, SNAP_NAME, snap_no);
     }
 
     temp = SDL_CreateSurface(width, height, SDL_PIXELFORMAT_RGBX32);
@@ -987,22 +905,19 @@ void video_save_snapshot(void)
 
     pixels = malloc(4 * width * height);
     if (pixels == NULL) {
-            SDL_DestroySurface(temp);
-            return;
+        SDL_DestroySurface(temp);
+        return;
     }
 
     render_read_pixels(width, height, pixels);
 
-    for (i=0; i<height; i++)
-            memcpy(((char *) temp->pixels) + temp->pitch * i, 
-                   pixels + 4*width * (height-i-1),
-                   width*4);
+    for (i = 0; i < height; i++)
+        memcpy(((char *)temp->pixels) + temp->pitch * i, pixels + 4 * width * (height - i - 1),
+               width * 4);
     free(pixels);
 
     if (!SNAP_SAVE(temp, filename)) {
-            fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
+        fprintf(stderr, "Could not save %s: %s\n", filename, SDL_GetError());
     }
     SDL_DestroySurface(temp);
-
 }
-

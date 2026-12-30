@@ -5,25 +5,22 @@
  * CRC-32 and a small ZIP reader. Files are decompressed by puff, from zlib.
  */
 
+#include "zip.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "zip.h"
+
 #include "puff/puff.h"
 
 /* --- Little-endian readers (safe under strict aliasing / alignment) --- */
 
-static uint16_t read_le16(const uint8_t *p)
-{
+static uint16_t read_le16(const uint8_t *p) {
     return (uint16_t)((uint16_t)p[0] | ((uint16_t)p[1] << 8));
 }
 
-static uint32_t read_le32(const uint8_t *p)
-{
-    return (uint32_t)p[0]
-         | ((uint32_t)p[1] << 8)
-         | ((uint32_t)p[2] << 16)
-         | ((uint32_t)p[3] << 24);
+static uint32_t read_le32(const uint8_t *p) {
+    return (uint32_t)p[0] | ((uint32_t)p[1] << 8) | ((uint32_t)p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
 /* --- IEEE 802.3 CRC-32 --- */
@@ -31,8 +28,7 @@ static uint32_t read_le32(const uint8_t *p)
 static uint32_t crc_table[256];
 static int crc_table_ready = 0;
 
-static void crc32_init_table(void)
-{
+static void crc32_init_table(void) {
     uint32_t i;
     for (i = 0; i < 256; i++) {
         uint32_t c = i;
@@ -45,8 +41,7 @@ static void crc32_init_table(void)
     crc_table_ready = 1;
 }
 
-uint32_t crc32_calc(const uint8_t *data, size_t len)
-{
+uint32_t crc32_calc(const uint8_t *data, size_t len) {
     uint32_t c = 0xffffffffu;
     size_t i;
 
@@ -60,8 +55,7 @@ uint32_t crc32_calc(const uint8_t *data, size_t len)
 }
 
 /* the whole of out must be filled */
-static int inflate_raw(const uint8_t *in, size_t inlen, uint8_t *out, size_t outlen)
-{
+static int inflate_raw(const uint8_t *in, size_t inlen, uint8_t *out, size_t outlen) {
     unsigned long source_len = (unsigned long)inlen;
     unsigned long dest_len = (unsigned long)outlen;
 
@@ -73,16 +67,15 @@ static int inflate_raw(const uint8_t *in, size_t inlen, uint8_t *out, size_t out
 
 /* --- ZIP archive reader --- */
 
-#define ZIP_EOCD_SIG   0x06054b50u
-#define ZIP_CDFH_SIG   0x02014b50u
-#define ZIP_LFH_SIG    0x04034b50u
-#define ZIP_EOCD_SIZE  22
-#define ZIP_CDFH_SIZE  46
-#define ZIP_LFH_SIZE   30
+#define ZIP_EOCD_SIG 0x06054b50u
+#define ZIP_CDFH_SIG 0x02014b50u
+#define ZIP_LFH_SIG 0x04034b50u
+#define ZIP_EOCD_SIZE 22
+#define ZIP_CDFH_SIZE 46
+#define ZIP_LFH_SIZE 30
 #define ZIP_MAX_COMMENT 65535
 
-static char *zip_strdup(const char *src)
-{
+static char *zip_strdup(const char *src) {
     size_t len = strlen(src);
     char *copy = (char *)malloc(len + 1);
     if (copy) {
@@ -91,8 +84,7 @@ static char *zip_strdup(const char *src)
     return copy;
 }
 
-zip_archive *zip_open(const char *path)
-{
+zip_archive *zip_open(const char *path) {
     FILE *fp;
     long file_size;
     size_t search_len, read_pos, i;
@@ -120,8 +112,8 @@ zip_archive *zip_open(const char *path)
     }
 
     search_len = (file_size < ZIP_EOCD_SIZE + ZIP_MAX_COMMENT)
-        ? (size_t)file_size
-        : (size_t)(ZIP_EOCD_SIZE + ZIP_MAX_COMMENT);
+                     ? (size_t)file_size
+                     : (size_t)(ZIP_EOCD_SIZE + ZIP_MAX_COMMENT);
     read_pos = (size_t)file_size - search_len;
 
     tail = (uint8_t *)malloc(search_len);
@@ -130,8 +122,7 @@ zip_archive *zip_open(const char *path)
         return NULL;
     }
 
-    if (fseek(fp, (long)read_pos, SEEK_SET) != 0 ||
-        fread(tail, 1, search_len, fp) != search_len) {
+    if (fseek(fp, (long)read_pos, SEEK_SET) != 0 || fread(tail, 1, search_len, fp) != search_len) {
         free(tail);
         fclose(fp);
         return NULL;
@@ -164,8 +155,7 @@ zip_archive *zip_open(const char *path)
 
     /* Reject multi-disk archives and invalid central directory bounds */
     if (disk_num != 0 || cd_disk != 0 || disk_entries != total_entries ||
-        cd_offset > (uint32_t)file_size ||
-        cd_size > (uint32_t)file_size - cd_offset) {
+        cd_offset > (uint32_t)file_size || cd_size > (uint32_t)file_size - cd_offset) {
         fclose(fp);
         return NULL;
     }
@@ -177,8 +167,7 @@ zip_archive *zip_open(const char *path)
     }
 
     if (cd_size > 0 &&
-        (fseek(fp, (long)cd_offset, SEEK_SET) != 0 ||
-         fread(cd_buf, 1, cd_size, fp) != cd_size)) {
+        (fseek(fp, (long)cd_offset, SEEK_SET) != 0 || fread(cd_buf, 1, cd_size, fp) != cd_size)) {
         free(cd_buf);
         fclose(fp);
         return NULL;
@@ -191,9 +180,8 @@ zip_archive *zip_open(const char *path)
         return NULL;
     }
     za->path = zip_strdup(path);
-    za->entries = (total_entries > 0)
-        ? (zip_entry *)calloc(total_entries, sizeof(zip_entry))
-        : NULL;
+    za->entries =
+        (total_entries > 0) ? (zip_entry *)calloc(total_entries, sizeof(zip_entry)) : NULL;
     if (!za->path || (total_entries > 0 && !za->entries)) {
         free(cd_buf);
         zip_close(za);
@@ -205,8 +193,7 @@ zip_archive *zip_open(const char *path)
         uint16_t name_len, extra_len, comment_len;
         char *name;
 
-        if (pos + ZIP_CDFH_SIZE > cd_size ||
-            read_le32(cd_buf + pos) != ZIP_CDFH_SIG) {
+        if (pos + ZIP_CDFH_SIZE > cd_size || read_le32(cd_buf + pos) != ZIP_CDFH_SIG) {
             break;
         }
 
@@ -245,8 +232,7 @@ zip_archive *zip_open(const char *path)
     return za;
 }
 
-void zip_close(zip_archive *za)
-{
+void zip_close(zip_archive *za) {
     size_t i;
     if (!za) {
         return;
@@ -261,9 +247,7 @@ void zip_close(zip_archive *za)
     free(za);
 }
 
-int zip_read_entry(const zip_archive *za, const zip_entry *entry,
-                   uint8_t *out, size_t out_size)
-{
+int zip_read_entry(const zip_archive *za, const zip_entry *entry, uint8_t *out, size_t out_size) {
     FILE *fp;
     uint8_t lfh[ZIP_LFH_SIZE];
     uint16_t name_len, extra_len;
@@ -281,8 +265,7 @@ int zip_read_entry(const zip_archive *za, const zip_entry *entry,
     }
 
     if (fseek(fp, (long)entry->local_header_offset, SEEK_SET) != 0 ||
-        fread(lfh, 1, ZIP_LFH_SIZE, fp) != ZIP_LFH_SIZE ||
-        read_le32(lfh) != ZIP_LFH_SIG) {
+        fread(lfh, 1, ZIP_LFH_SIZE, fp) != ZIP_LFH_SIZE || read_le32(lfh) != ZIP_LFH_SIG) {
         fclose(fp);
         return -1;
     }

@@ -24,29 +24,28 @@ extern Uint8 memory[0x10000];
 extern int display_mode;
 extern void input_direction(int bearing);
 
-#define MAINSTATE  0x4e00
+#define MAINSTATE 0x4e00
 #define LEVELSTATE 0x4e04
-#define SCENES     0x4e06     /* one for each, 0 if not playing */
-#define LEVEL      0x4e13
-#define LIVES      0x4e14
-#define CREDITS    0x4e6e
+#define SCENES 0x4e06 /* one for each, 0 if not playing */
+#define LEVEL 0x4e13
+#define LIVES 0x4e14
+#define CREDITS 0x4e6e
 #define LIVESGIVEN 0x4e6f
-#define BONUS      0x4e71
+#define BONUS 0x4e71
 #define DIFFICULTY 0x4e73
-#define SCORE      0x4e80     /* two digits in each byte, lowest first */
+#define SCORE 0x4e80 /* two digits in each byte, lowest first */
 
-enum {STARTING, DEMO, COININ, PLAYING};
-#define MOVING 3              /* level state while Pac-Man can move */
+enum { STARTING, DEMO, COININ, PLAYING };
+#define MOVING 3 /* level state while Pac-Man can move */
 
 /* memory is tested on starting, so wait for it to settle */
 #define SETTLED 90
 /* two minutes of the game's time */
 #define MAXFRAMES 7200
 
-static enum {WATCH, PLAY, SWITCHES, CUTSCENE} test;
+static enum { WATCH, PLAY, SWITCHES, CUTSCENE } test;
 static FILE *pictures;
 static int gl_errors = 0;
-
 
 static void key(SDL_Scancode code, bool down) {
     SDL_Event event;
@@ -57,7 +56,6 @@ static void key(SDL_Scancode code, bool down) {
     event.key.down = down;
     SDL_PushEvent(&event);
 }
-
 
 /* leave as a player would, so that shutting down is tested too */
 static void finish(void) {
@@ -71,7 +69,6 @@ static void finish(void) {
     event.type = SDL_EVENT_QUIT;
     SDL_PushEvent(&event);
 }
-
 
 /*---------------------------------------------------------------------------*/
 /* pictures */
@@ -88,7 +85,6 @@ static bool listed(const char *list, int number) {
     return false;
 }
 
-
 /* Whether to use the view that was asked for. It takes a while to turn, but
  * drawing every frame in 3D would be slow. */
 static bool picture_soon(const char *list, int frame) {
@@ -100,13 +96,11 @@ static bool picture_soon(const char *list, int frame) {
     return false;
 }
 
-
 static int last_listed(const char *list) {
     const char *last = strrchr(list, ',');
 
     return atoi(last != NULL ? last + 1 : list);
 }
-
 
 static void keep_picture(SDL_Window *window, int frame) {
     static void (*read_pixels)(int, int, int, int, unsigned, unsigned, void *);
@@ -115,21 +109,20 @@ static void keep_picture(SDL_Window *window, int frame) {
     int w, h;
 
     if (read_pixels == NULL) {
-        read_pixels = (void (*)(int, int, int, int, unsigned, unsigned, void *))
-                      SDL_GL_GetProcAddress("glReadPixels");
+        read_pixels = (void (*)(int, int, int, int, unsigned, unsigned,
+                                void *))SDL_GL_GetProcAddress("glReadPixels");
     }
     SDL_GetWindowSizeInPixels(window, &w, &h);
-    pixels = malloc((size_t) w * h * 4);
+    pixels = malloc((size_t)w * h * 4);
     if (pixels == NULL) exit(1);
     read_pixels(0, 0, w, h, 0x1908 /* RGBA */, 0x1401 /* bytes */, pixels);
     header[0] = frame;
     header[1] = w;
     header[2] = h;
     fwrite(header, sizeof(header), 1, pictures);
-    fwrite(pixels, 4, (size_t) w * h, pictures);
+    fwrite(pixels, 4, (size_t)w * h, pictures);
     free(pixels);
 }
-
 
 /*---------------------------------------------------------------------------*/
 /* a player who goes to the nearest dot, away from the ghosts */
@@ -141,12 +134,10 @@ static int tile_at(int column, int row) {
     return memory[0x4000 + 32 * (COLUMNS + 1 - column) + row - 2];
 }
 
-
 static bool is_dot(int column, int row) {
     int tile = tile_at(column, row);
     return tile >= 0x10 && tile <= 0x16;
 }
-
 
 static bool can_enter(int column, int row) {
     int tile;
@@ -156,12 +147,11 @@ static bool can_enter(int column, int row) {
     return tile == 0x40 || is_dot(column, row) || (tile >= 0x90 && tile < 0xb0);
 }
 
-
 static void play(void) {
-    static const SDL_Scancode codes[4] = {SDL_SCANCODE_UP, SDL_SCANCODE_LEFT,
-                                          SDL_SCANCODE_DOWN, SDL_SCANCODE_RIGHT};
+    static const SDL_Scancode codes[4] = {SDL_SCANCODE_UP, SDL_SCANCODE_LEFT, SDL_SCANCODE_DOWN,
+                                          SDL_SCANCODE_RIGHT};
     static const int dx[4] = {0, -1, 0, 1}, dy[4] = {-1, 0, 1, 0};
-    static const int keep_away[3] = {6, 3, 0};      /* braver if there's no way */
+    static const int keep_away[3] = {6, 3, 0}; /* braver if there's no way */
     static int held = -1;
     int px = -1, py = -1, gx[8], gy[8], ghosts = 0;
     int i, j, attempt, best = -1;
@@ -182,7 +172,9 @@ static void play(void) {
     if (px < 0 || px >= COLUMNS || py < 0 || py >= ROWS) return;
 
     for (attempt = 0; attempt < 3 && best < 0; attempt++) {
-        struct {int x, y, first;} queue[COLUMNS * ROWS];
+        struct {
+            int x, y, first;
+        } queue[COLUMNS * ROWS];
         bool seen[ROWS][COLUMNS] = {{false}};
         int head = 0, tail = 1;
 
@@ -219,13 +211,12 @@ static void play(void) {
     }
 }
 
-
 /*---------------------------------------------------------------------------*/
 
 /* Waits for the demo, puts in two coins and starts. Two are enough whatever
  * the switches say. Returns the frames since play began, or 0 before then. */
 static int start_game(int *credits) {
-    static enum {SETTLE, COINS, START, STARTED} step = SETTLE;
+    static enum { SETTLE, COINS, START, STARTED } step = SETTLE;
     static int frames = 0;
     int state = memory[MAINSTATE];
 
@@ -267,7 +258,6 @@ static int start_game(int *credits) {
     return 0;
 }
 
-
 /* The switches as the game understood them, and what became of the lives when
  * passing 10,000 */
 static void test_switches(int frame, const int *credits) {
@@ -277,7 +267,7 @@ static void test_switches(int frame, const int *credits) {
     if (memory[LEVELSTATE] == MOVING) moving++;
     if (moving == 20) {
         lives = memory[LIVES];
-        memory[SCORE] = 0x80;       /* 9,980 */
+        memory[SCORE] = 0x80; /* 9,980 */
         memory[SCORE + 1] = 0x99;
         memory[SCORE + 2] = 0;
         moving++;
@@ -294,7 +284,6 @@ static void test_switches(int frame, const int *credits) {
     }
 }
 
-
 static void test_cutscene(void) {
     static int scene = 0, frames = 0;
     int i;
@@ -310,23 +299,21 @@ static void test_cutscene(void) {
     }
 }
 
-
 /*---------------------------------------------------------------------------*/
 /* in place of SDL's */
 
-SDL_DECLSPEC void SDLCALL SDL_DelayNS(Uint64 ns) {
-}
+SDL_DECLSPEC void SDLCALL SDL_DelayNS(Uint64 ns) {}
 
-
-SDL_DECLSPEC SDL_Window *SDLCALL SDL_CreateWindow(const char *title, int w, int h, SDL_WindowFlags flags) {
+SDL_DECLSPEC SDL_Window *SDLCALL SDL_CreateWindow(const char *title, int w, int h,
+                                                  SDL_WindowFlags flags) {
     SDL_Window *(*real)(const char *, int, int, SDL_WindowFlags);
     const char *size = getenv("TEST_SIZE");
 
-    real = (SDL_Window *(*)(const char *, int, int, SDL_WindowFlags)) dlsym(RTLD_NEXT, "SDL_CreateWindow");
+    real = (SDL_Window * (*)(const char *, int, int, SDL_WindowFlags))
+        dlsym(RTLD_NEXT, "SDL_CreateWindow");
     if (size != NULL) sscanf(size, "%dx%d", &w, &h);
     return real(title, w, h, flags);
 }
-
 
 SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
     static bool (*real)(SDL_Window *);
@@ -340,8 +327,8 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
         const char *name = getenv("TEST");
         const char *file = getenv("TEST_PICTURES");
 
-        real = (bool (*)(SDL_Window *)) dlsym(RTLD_NEXT, "SDL_GL_SwapWindow");
-        get_error = (unsigned (*)(void)) SDL_GL_GetProcAddress("glGetError");
+        real = (bool (*)(SDL_Window *))dlsym(RTLD_NEXT, "SDL_GL_SwapWindow");
+        get_error = (unsigned (*)(void))SDL_GL_GetProcAddress("glGetError");
         if (name != NULL && !strcmp(name, "play")) test = PLAY;
         if (name != NULL && !strcmp(name, "switches")) test = SWITCHES;
         if (name != NULL && !strcmp(name, "cutscene")) test = CUTSCENE;
@@ -356,7 +343,7 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
     if (test == PLAY || test == SWITCHES) frame = start_game(credits);
     if (view != NULL) display_mode = at == NULL || picture_soon(at, frame) ? atoi(view) : 0;
     if (test == PLAY && frame > 0) {
-        input_direction(0);     /* the player looks at the maze from above */
+        input_direction(0); /* the player looks at the maze from above */
         play();
     }
     if (test == SWITCHES) test_switches(frame, credits);
