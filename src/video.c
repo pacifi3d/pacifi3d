@@ -497,10 +497,11 @@ static SpriteInfo sprite_info(int number) {
     return s;
 }
 
-#define MINX 0 * 8
-#define MAXX 28 * 8 - 1
-#define MINY 2 * 8
-#define MAXY 34 * 8 - 1
+/* where sprites can be seen, the last pixel included */
+#define MINX 0
+#define MAXX (SCREENWIDTH - 1)
+#define MINY (2 * 8)
+#define MAXY (34 * 8 - 1)
 
 static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int y) {
     Uint32 *pixels;
@@ -516,8 +517,8 @@ static void drawsprite(int sprite, int color, bool flipx, bool flipy, int x, int
 
     /* clip */
     if (x < MINX) minx = MINX - x;
-    if (x + 16 > MAXX) maxx = MAXX - x;
-    if (y + 16 > MAXY) maxy = MAXY - y;
+    if (x + 16 > MAXX + 1) maxx = MAXX + 1 - x;
+    if (y + 16 > MAXY + 1) maxy = MAXY + 1 - y;
     if (y < MINY) miny = MINY - y;
 
     pixels = (Uint32 *)video_buffer->pixels;

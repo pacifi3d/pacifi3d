@@ -63,58 +63,79 @@ static void powerpill(int tile, int color) {
     mesh_draw(powerpill_model);
 }
 
-static void draw_box(int ix1, int ix2, int iy1, int iy2, int radius) {
-    double x1, x2, y1, y2, z1, z2;
-    x1 = ix1 - radius;
-    x2 = ix2 - radius;
-    y1 = iy1 - radius;
-    y2 = iy2 - radius;
-    z1 = -0.5;
-    z2 = 0.5;
+/* Tiles that make up a wall touch each other. Faces there would be exactly as near
+ * as the edge of the next tile, and show through here and there, so they are set
+ * back by this much. */
+#define SETBACK 0.05
+
+/* There is no bottom, as every view is from above */
+static void draw_top(double x1, double x2, double y1, double y2) {
+    mesh_begin(MESH_QUADS);
+    mesh_normal3f(0.0, 0.0, 1.0);
+    mesh_vertex3f(x1, y1, 0.5);
+    mesh_vertex3f(x1, y2, 0.5);
+    mesh_vertex3f(x2, y2, 0.5);
+    mesh_vertex3f(x2, y1, 0.5);
+}
+
+/* A side that faces dx, dy. It is at a place in that direction, and goes from one
+ * place to another across it. */
+static void draw_side(int dx, int dy, double at, double from, double to, double setback) {
+    double z = 0.5 - setback;
+
+    at -= (dx + dy) * setback;
+    from += setback;
+    to -= setback;
 
     mesh_begin(MESH_QUADS);
-    /* top */
-    mesh_normal3f(0.0, 0.0, 1.0);
-    mesh_vertex3f(x1, y1, z2);
-    mesh_vertex3f(x1, y2, z2);
-    mesh_vertex3f(x2, y2, z2);
-    mesh_vertex3f(x2, y1, z2);
+    mesh_normal3f(dx, dy, 0.0);
+    if (dx != 0) {
+        mesh_vertex3f(at, from, -z);
+        mesh_vertex3f(at, from, z);
+        mesh_vertex3f(at, to, z);
+        mesh_vertex3f(at, to, -z);
+    } else {
+        mesh_vertex3f(from, at, -z);
+        mesh_vertex3f(from, at, z);
+        mesh_vertex3f(to, at, z);
+        mesh_vertex3f(to, at, -z);
+    }
+}
 
-    /* bottom */
-    mesh_normal3f(0.0, 0.0, -1.0);
-    mesh_vertex3f(x1, y1, z1);
-    mesh_vertex3f(x2, y1, z1);
-    mesh_vertex3f(x2, y2, z1);
-    mesh_vertex3f(x1, y2, z1);
+/* whether a pixel of a square picture is this color, false if outside of it */
+static bool has_color(const Uint8 *picture, int size, int x, int y, int color) {
+    /* x values are flipped */
+    return x >= 0 && x < size && y >= 0 && y < size && picture[y * size + size - 1 - x] == color;
+}
 
-    /* sides */
-    mesh_normal3f(0.0, -1.0, 0.0);
-    mesh_vertex3f(x1, y1, z1);
-    mesh_vertex3f(x1, y1, z2);
-    mesh_vertex3f(x2, y1, z2);
-    mesh_vertex3f(x2, y1, z1);
+/* the sides in one direction, where the next pixel is another color */
+static void extrude_sides(const Uint8 *picture, int size, int color, int dx, int dy) {
+    int line, i;
 
-    mesh_normal3f(1.0, 0.0, 0.0);
-    mesh_vertex3f(x2, y1, z1);
-    mesh_vertex3f(x2, y1, z2);
-    mesh_vertex3f(x2, y2, z2);
-    mesh_vertex3f(x2, y2, z1);
+    for (line = 0; line < size; line++) {
+        int next = line + dx + dy;
+        double setback = next < 0 || next >= size ? SETBACK : 0.0;
+        int from = -1; /* where the side starts, if there is one */
 
-    mesh_normal3f(0.0, 1.0, 0.0);
-    mesh_vertex3f(x2, y2, z1);
-    mesh_vertex3f(x2, y2, z2);
-    mesh_vertex3f(x1, y2, z2);
-    mesh_vertex3f(x1, y2, z1);
+        for (i = 0; i <= size; i++) {
+            int x = dx != 0 ? line : i;
+            int y = dx != 0 ? i : line;
 
-    mesh_normal3f(-1.0, 0.0, 0.0);
-    mesh_vertex3f(x1, y2, z1);
-    mesh_vertex3f(x1, y2, z2);
-    mesh_vertex3f(x1, y1, z2);
-    mesh_vertex3f(x1, y1, z1);
+            if (has_color(picture, size, x, y, color) &&
+                !has_color(picture, size, x + dx, y + dy, color)) {
+                if (from == -1) from = i;
+            } else if (from != -1) {
+                draw_side(dx, dy, SDL_max(line, next) - size / 2, from - size / 2, i - size / 2,
+                          setback);
+                from = -1;
+            }
+        }
+    }
 }
 
 /* Makes a model for each of the four colors in a square picture. Pixels are
- * joined into boxes, first along each row and then with the rows after it. */
+ * joined into boxes, first along each row and then with the rows after it. Their
+ * sides are only where the color ends. */
 static void extrude(const void *picture, int size, int models[4]) {
     int x1, y1, x2, y2, color;
     Uint8 pixels[16 * 16];
@@ -127,8 +148,7 @@ static void extrude(const void *picture, int size, int models[4]) {
 
             x1 = -1; /* where the box starts, if there is one */
             for (x2 = 0; x2 <= size; x2++) {
-                /* x values are flipped */
-                if (x2 < size && row[size - 1 - x2] == color) {
+                if (has_color(pixels, size, x2, y1, color)) {
                     if (x1 == -1) x1 = x2;
                 } else if (x1 != -1) {
                     /* the same pixels in the rows after can be in this box */
@@ -138,11 +158,15 @@ static void extrude(const void *picture, int size, int models[4]) {
                         if (memcmp(row + size - x2, next + size - x2, x2 - x1) != 0) break;
                         memset(next + size - x2, 255, x2 - x1);
                     }
-                    draw_box(x1, x2, y1, y2, size / 2);
+                    draw_top(x1 - size / 2, x2 - size / 2, y1 - size / 2, y2 - size / 2);
                     x1 = -1;
                 }
             }
         }
+        extrude_sides(picture, size, color, 1, 0);
+        extrude_sides(picture, size, color, -1, 0);
+        extrude_sides(picture, size, color, 0, 1);
+        extrude_sides(picture, size, color, 0, -1);
     }
 }
 
