@@ -157,10 +157,15 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Wwrite-strings
         -Wshadow
         -Wmissing-prototypes
-        -Wmissing-variable-declarations
         -Wredundant-decls
         $<$<CONFIG:Release>:-fstrict-aliasing>
     )
+    # GCC only has this from version 14
+    include(CheckCCompilerFlag)
+    check_c_compiler_flag(-Wmissing-variable-declarations HAS_MISSING_VARIABLES)
+    if(HAS_MISSING_VARIABLES)
+        target_compile_options(pacifi3d PRIVATE -Wmissing-variable-declarations)
+    endif()
 endif()
 
 target_link_libraries(pacifi3d PRIVATE SDL3::SDL3)
