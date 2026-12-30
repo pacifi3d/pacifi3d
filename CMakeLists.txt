@@ -5,6 +5,8 @@ project(pacifi3d VERSION 0.4.1 LANGUAGES C)
 
 option(PACIFI3D_BUNDLED_SDL
     "Download SDL3 and build it into the executable, as used for releases" OFF)
+option(PACIFI3D_TESTS "Build what tests/run.py needs, on Linux" OFF)
+option(PACIFI3D_SANITIZE "Stop at memory mistakes, which is slower" OFF)
 
 # Default to Release for single-configuration generators
 if(NOT CMAKE_CONFIGURATION_TYPES AND NOT CMAKE_BUILD_TYPE)
@@ -150,7 +152,6 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
         -Wpointer-arith
         -Wbad-function-cast
         -Wcast-align
-        -Waggregate-return
         -Wstrict-prototypes
         -Wundef
         -Wformat-security
@@ -163,6 +164,22 @@ target_link_libraries(pacifi3d PRIVATE SDL3::SDL3)
 
 if(MATH_LIBRARY)
     target_link_libraries(pacifi3d PRIVATE "${MATH_LIBRARY}")
+endif()
+
+if(PACIFI3D_SANITIZE)
+    target_compile_options(pacifi3d PRIVATE -g -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(pacifi3d PRIVATE -fsanitize=address,undefined)
+endif()
+
+if(PACIFI3D_TESTS)
+    # so that the driver can see into the game
+    set_target_properties(pacifi3d PROPERTIES ENABLE_EXPORTS ON)
+    add_library(driver MODULE tests/driver.c)
+    target_link_libraries(driver PRIVATE SDL3::SDL3 ${CMAKE_DL_LIBS})
+    add_executable(zipcheck tests/zipcheck.c src/puff/puff.c)
+    foreach(TEST_TARGET driver zipcheck)
+        target_compile_options(${TEST_TARGET} PRIVATE -Wall -Wextra -Wno-unused-parameter)
+    endforeach()
 endif()
 
 # Windows needs SDL3.dll next to the executable
