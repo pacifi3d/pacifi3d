@@ -4,11 +4,15 @@ Pacifi3D is a proof-of-concept Pac-Man emulator that replaces the original 2D Pa
 
 | Third Person View | First Person View |
 | :---: | :---: |
-| ![Third Person View](doc/screen1.jpg) | ![First Person View](doc/screen2.jpg) |
+| ![Third person view](doc/third-person.png) | ![First person view](doc/first-person.png) |
 
 | Chase View | Classic View |
 | :---: | :---: |
-| ![Chase View](doc/screen3.jpg) | ![Classic View](doc/screen4.jpg) |
+| ![Chase view](doc/chase.png) | ![Classic view](doc/classic.png) |
+
+| Night Lighting | Neon Lighting |
+| :---: | :---: |
+| ![Chase view with night lighting](doc/night.png) | ![Third person view with neon lighting](doc/neon.png) |
 
 ## How It Works
 
