@@ -50,6 +50,6 @@ void sound_enable(bool on);
 void sound_register(int reg, Uint8 value);
 
 /* how far through the current frame the Z80 is, from 0.0 to 1.0 */
-float amount_frame_complete(void);
+double amount_frame_complete(void);
 
 #endif /* PACIFI3D_H */

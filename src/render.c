@@ -176,7 +176,7 @@ static const char picture_fragment_shader[] =
     "}\n";
 
 /* how far lamps shine, in the game's pixels */
-#define LAMPREACH 60.0f
+#define LAMPREACH 60.0
 
 /* These three cover the whole screen, or a small copy of it. "place" is 0 to 1. */
 static const char cover_vertex_shader[] =
@@ -411,18 +411,18 @@ void render_shutdown(void) {
 }
 
 void render_resize(int w, int h) {
-    float ratio = (float)w / (float)h;
-    float top = tan(30.0 * SDL_PI_D / 180.0); /* 60 degree field of view */
+    double ratio = (double)w / (double)h;
+    double top = tan(30.0 * SDL_PI_D / 180.0); /* 60 degree field of view */
 
     screen_w = w;
     screen_h = h;
     gl.Viewport(0, 0, w, h);
-    matrix_frustum(&projection, -top * ratio, top * ratio, -top, top, 1.0f, 8192.0f);
+    matrix_frustum(&projection, -top * ratio, top * ratio, -top, top, 1.0, 8192.0);
     /* move everything back a little */
-    projection.m[12] -= 2.5f * projection.m[8];
-    projection.m[13] -= 2.5f * projection.m[9];
-    projection.m[14] -= 2.5f * projection.m[10];
-    projection.m[15] -= 2.5f * projection.m[11];
+    projection.m[12] -= 2.5 * projection.m[8];
+    projection.m[13] -= 2.5 * projection.m[9];
+    projection.m[14] -= 2.5 * projection.m[10];
+    projection.m[15] -= 2.5 * projection.m[11];
 }
 
 void render_upload(const vertex *vertices, int vertex_count, const Uint32 *indices,
@@ -445,6 +445,15 @@ void render_upload(const vertex *vertices, int vertex_count, const Uint32 *indic
 }
 
 /*-- Drawing -----------------------------------------------------------------*/
+/* OpenGL ES only has single precision */
+static void send_matrix(GLint place, const matrix *m) {
+    GLfloat single[16];
+    int i;
+
+    for (i = 0; i < 16; i++) single[i] = m->m[i];
+    gl.UniformMatrix4fv(place, 1, GL_FALSE, single);
+}
+
 /* get the neon style's pictures ready for this size of window */
 static bool prepare_layers(void) {
     static const GLenum both[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
@@ -493,21 +502,21 @@ static void draw_layer(int from, int to) {
     gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 }
 
-static void blur_layer(int from, int to, float pixels) {
-    gl.Uniform2f(blur_offset, pixels / (layers_w / GLOWSHRINK), 0.0f);
+static void blur_layer(int from, int to, double pixels) {
+    gl.Uniform2f(blur_offset, pixels / (layers_w / GLOWSHRINK), 0.0);
     draw_layer(from, SPARE);
-    gl.Uniform2f(blur_offset, 0.0f, pixels / (layers_h / GLOWSHRINK));
+    gl.Uniform2f(blur_offset, 0.0, pixels / (layers_h / GLOWSHRINK));
     draw_layer(SPARE, to);
 }
 
-void render_finish(float glow, float reach) {
-    float spread;
+void render_finish(double glow, double reach) {
+    double spread;
 
     if (!glowing) return;
     glowing = false;
 
     /* the same size of glow in any window */
-    spread = reach * screen_h / 1400.0f;
+    spread = reach * screen_h / 1400.0;
 
     gl.Disable(GL_DEPTH_TEST);
     gl.BindVertexArray(picture_array);
@@ -515,11 +524,11 @@ void render_finish(float glow, float reach) {
     gl.Viewport(0, 0, SDL_max(1, screen_w / GLOWSHRINK), SDL_max(1, screen_h / GLOWSHRINK));
 
     gl.UseProgram(shrink_program);
-    gl.Uniform2f(shrink_offset, 1.0f / screen_w, 1.0f / screen_h);
+    gl.Uniform2f(shrink_offset, 1.0 / screen_w, 1.0 / screen_h);
     draw_layer(WALLS, WIDE_GLOW);
     gl.UseProgram(blur_program);
-    blur_layer(WIDE_GLOW, NEAR_GLOW, 2.5f * spread);
-    blur_layer(NEAR_GLOW, WIDE_GLOW, 9.0f * spread);
+    blur_layer(WIDE_GLOW, NEAR_GLOW, 2.5 * spread);
+    blur_layer(NEAR_GLOW, WIDE_GLOW, 9.0 * spread);
 
     gl.BindFramebuffer(GL_FRAMEBUFFER, 0);
     gl.Viewport(0, 0, screen_w, screen_h);
@@ -553,16 +562,16 @@ void render_begin(render_style_type style) {
     gl.Uniform1i(model_style, style);
 }
 
-void render_color(float r, float g, float b) { gl.Uniform3f(model_color, r, g, b); }
+void render_color(double r, double g, double b) { gl.Uniform3f(model_color, r, g, b); }
 
 void render_material(render_material_type material) { gl.Uniform1i(model_material, material); }
 
-void render_sun(float x, float y, float z) {
-    const float *m = matrix_current()->m;
-    float sx = m[0] * x + m[4] * y + m[8] * z;
-    float sy = m[1] * x + m[5] * y + m[9] * z;
-    float sz = m[2] * x + m[6] * y + m[10] * z;
-    float length = sqrtf(sx * sx + sy * sy + sz * sz);
+void render_sun(double x, double y, double z) {
+    const double *m = matrix_current()->m;
+    double sx = m[0] * x + m[4] * y + m[8] * z;
+    double sy = m[1] * x + m[5] * y + m[9] * z;
+    double sz = m[2] * x + m[6] * y + m[10] * z;
+    double length = sqrt(sx * sx + sy * sy + sz * sz);
 
     gl.Uniform3f(model_sun, sx / length, sy / length, sz / length);
 }
@@ -572,9 +581,9 @@ void render_lamps_off(void) {
     gl.Uniform1i(model_lamps, 0);
 }
 
-void render_lamp(float x, float y, float z, float r, float g, float b) {
-    const float *m = matrix_current()->m;
-    float scale = sqrtf(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
+void render_lamp(double x, double y, double z, double r, double g, double b) {
+    const double *m = matrix_current()->m;
+    double scale = sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]);
 
     if (lamps == MAXLAMPS) return;
     gl.Uniform4f(model_lamp_place + lamps, m[0] * x + m[4] * y + m[8] * z + m[12],
@@ -584,26 +593,25 @@ void render_lamp(float x, float y, float z, float r, float g, float b) {
     gl.Uniform1i(model_lamps, ++lamps);
 }
 
-float render_viewer_angle(void) {
-    const float *m = matrix_current()->m;
-    float x = -m[12], y = -m[13], z = 2.5f - m[14]; /* to the viewer */
+double render_viewer_angle(void) {
+    const double *m = matrix_current()->m;
+    double x = -m[12], y = -m[13], z = 2.5 - m[14]; /* to the viewer */
 
     /* back through the rotation, scale does not change the angle */
-    return atan2f(m[4] * x + m[5] * y + m[6] * z, m[0] * x + m[1] * y + m[2] * z) * 180.0f /
-           SDL_PI_D;
+    return atan2(m[4] * x + m[5] * y + m[6] * z, m[0] * x + m[1] * y + m[2] * z) * 180.0 / SDL_PI_D;
 }
 
 void render_triangles(int first_index, int index_count) {
     matrix m;
 
     matrix_multiply(&m, &projection, matrix_current());
-    gl.UniformMatrix4fv(model_matrix, 1, GL_FALSE, m.m);
-    gl.UniformMatrix4fv(model_view, 1, GL_FALSE, matrix_current()->m);
+    send_matrix(model_matrix, &m);
+    send_matrix(model_view, matrix_current());
     gl.DrawElements(GL_TRIANGLES, index_count, GL_UNSIGNED_INT,
                     (const void *)(first_index * sizeof(Uint32)));
 }
 
-void render_picture(const void *pixels, int pixel_w, int pixel_h, float w, float h) {
+void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, double h) {
     matrix m;
 
     gl.BindTexture(GL_TEXTURE_2D, picture_texture);
@@ -618,13 +626,13 @@ void render_picture(const void *pixels, int pixel_w, int pixel_h, float w, float
     }
 
     matrix_push();
-    matrix_scale(w, h, 1.0f);
+    matrix_scale(w, h, 1.0);
     matrix_multiply(&m, &projection, matrix_current());
     matrix_pop();
 
     gl.UseProgram(picture_program);
     gl.BindVertexArray(picture_array);
-    gl.UniformMatrix4fv(picture_matrix, 1, GL_FALSE, m.m);
+    send_matrix(picture_matrix, &m);
     gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
     /* ready for more models */

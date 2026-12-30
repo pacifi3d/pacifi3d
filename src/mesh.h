@@ -30,16 +30,16 @@ typedef enum {
 int mesh_new(void);
 
 void mesh_begin(mesh_shape shape);
-void mesh_normal3f(float x, float y, float z);
-void mesh_normal3fv(const float *n);
-void mesh_vertex3f(float x, float y, float z);
-void mesh_vertex3fv(const float *v);
+void mesh_normal3f(double x, double y, double z);
+void mesh_normal3fv(const double *n);
+void mesh_vertex3f(double x, double y, double z);
+void mesh_vertex3fv(const double *v);
 
 /* a whole sphere, does not need mesh_begin */
-void mesh_sphere(float x, float y, float z, float radius, int slices, int stacks);
+void mesh_sphere(double x, double y, double z, double radius, int slices, int stacks);
 
 /* any curved surface: place gives a point for u and v, which both go from 0 to 1 */
-typedef void (*mesh_place)(float u, float v, float *point);
+typedef void (*mesh_place)(double u, double v, double *point);
 void mesh_surface(mesh_place place, int across, int down);
 
 void mesh_upload(void);

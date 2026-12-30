@@ -23,24 +23,24 @@
 int ghost_head_model, ghost_skirt_model;
 static int eyes_model, pupils_model, face_model;
 
-static float head[SLICES][STACKS][3];
-static float headnormals[SLICES][STACKS][3];
-static float skirt[SLICES][3];
+static double head[SLICES][STACKS][3];
+static double headnormals[SLICES][STACKS][3];
+static double skirt[SLICES][3];
 
-static float rotate[64];
+static double rotate[64];
 
 /* Part of a slightly larger ball than the eye, facing forwards, then turned to
  * the ghost's left and tilted up. side is -1 or 1 */
-static float pupil_side, pupil_turn, pupil_tilt;
+static double pupil_side, pupil_turn, pupil_tilt;
 
-static void place_pupil(float u, float v, float *p) {
-    float beta = 2.0 * SDL_PI_D * u;
-    float alpha = 0.62 * v; /* how much of the eye it covers */
-    float x = GHOST_EYE * 1.04 * cos(alpha);
-    float y = GHOST_EYE * 1.04 * sin(alpha) * cos(beta);
-    float z = GHOST_EYE * 1.04 * sin(alpha) * sin(beta);
+static void place_pupil(double u, double v, double *p) {
+    double beta = 2.0 * SDL_PI_D * u;
+    double alpha = 0.62 * v; /* how much of the eye it covers */
+    double x = GHOST_EYE * 1.04 * cos(alpha);
+    double y = GHOST_EYE * 1.04 * sin(alpha) * cos(beta);
+    double z = GHOST_EYE * 1.04 * sin(alpha) * sin(beta);
 
-    float ahead = x * cos(pupil_tilt) - z * sin(pupil_tilt);
+    double ahead = x * cos(pupil_tilt) - z * sin(pupil_tilt);
 
     p[X] = head[SLICES / 15][STACKS / 5][X] + ahead * cos(pupil_turn) - y * sin(pupil_turn);
     p[Y] = pupil_side * head[SLICES / 15][STACKS / 5][Y] + ahead * sin(pupil_turn) +
@@ -49,7 +49,7 @@ static void place_pupil(float u, float v, float *p) {
         head[SLICES / 15][STACKS / 5][Z] - RADIUS / 8.0 + x * sin(pupil_tilt) + z * cos(pupil_tilt);
 }
 
-static void make_pupil(int side, float turn, float tilt) {
+static void make_pupil(int side, double turn, double tilt) {
     pupil_side = side;
     pupil_turn = turn;
     pupil_tilt = tilt;
@@ -57,7 +57,7 @@ static void make_pupil(int side, float turn, float tilt) {
 }
 
 /* both pupils, looking to the ghost's left and up by these angles */
-int new_pupils(float turn, float tilt) {
+int new_pupils(double turn, double tilt) {
     int model = mesh_new();
 
     make_pupil(-1, turn, tilt);
@@ -66,8 +66,8 @@ int new_pupils(float turn, float tilt) {
 }
 
 /* a point just off the surface of the ghost, across is measured along it */
-static void on_ghost(float across, float z, float off, float *p) {
-    float r = (z > 0.0 ? sqrt(RADIUS * RADIUS - z * z) : RADIUS) + off;
+static void on_ghost(double across, double z, double off, double *p) {
+    double r = (z > 0.0 ? sqrt(RADIUS * RADIUS - z * z) : RADIUS) + off;
 
     p[X] = r * cos(across / RADIUS);
     p[Y] = r * sin(across / RADIUS);
@@ -75,26 +75,26 @@ static void on_ghost(float across, float z, float off, float *p) {
 }
 
 /* scared eyes are small and square */
-static float scared_side;
+static double scared_side;
 
-static void place_scared_eye(float u, float v, float *p) {
-    float c = cos(2.0 * SDL_PI_D * u), s = sin(2.0 * SDL_PI_D * u);
-    float square = v / pow(pow(fabs(c), 5.0) + pow(fabs(s), 5.0), 0.2);
+static void place_scared_eye(double u, double v, double *p) {
+    double c = cos(2.0 * SDL_PI_D * u), s = sin(2.0 * SDL_PI_D * u);
+    double square = v / pow(pow(fabs(c), 5.0) + pow(fabs(s), 5.0), 0.2);
 
     on_ghost(scared_side * 2.3 + 1.15 * square * c, 1.1 + 1.25 * square * s,
              0.4 * (1.0 - pow(v, 6.0)), p);
 }
 
 /* and the mouth is a zigzag, down at both ends */
-static void mouth_line(float t, float *across, float *z) {
+static void mouth_line(double t, double *across, double *z) {
     *across = 5.8 * (2.0 * t - 1.0);
     *z = -3.9 - 1.1 * asin(0.97 * cos(6.0 * SDL_PI_D * t)) / (0.5 * SDL_PI_D);
 }
 
-static void place_scared_mouth(float u, float v, float *p) {
-    float a, z, a1, z1, a2, z2, length;
-    float turn = 2.0 * SDL_PI_D * u;
-    float thick = 0.55 * sqrt(1.0 - pow(2.0 * v - 1.0, 40.0)); /* close the ends */
+static void place_scared_mouth(double u, double v, double *p) {
+    double a, z, a1, z1, a2, z2, length;
+    double turn = 2.0 * SDL_PI_D * u;
+    double thick = 0.55 * sqrt(1.0 - pow(2.0 * v - 1.0, 40.0)); /* close the ends */
 
     mouth_line(v, &a, &z);
     mouth_line(v - 0.004, &a1, &z1);

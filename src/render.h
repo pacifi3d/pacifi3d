@@ -54,22 +54,22 @@ void render_upload(const vertex *vertices, int vertex_count, const Uint32 *indic
 /* Start a frame. Models go between these, and the flat picture after both. */
 void render_begin(render_style_type style);
 /* glow is the strength of the neon style's glow, and reach is how far it goes */
-void render_finish(float glow, float reach);
+void render_finish(double glow, double reach);
 
-void render_color(float r, float g, float b);
+void render_color(double r, double g, double b);
 
 /* Lights are placed using the current matrix, so set them after the view */
-void render_sun(float x, float y, float z); /* direction towards it */
+void render_sun(double x, double y, double z); /* direction towards it */
 void render_lamps_off(void);
-void render_lamp(float x, float y, float z, float r, float g, float b);
+void render_lamp(double x, double y, double z, double r, double g, double b);
 void render_material(render_material_type material);
 
 /* draws using the current matrix, color and material */
 void render_triangles(int first_index, int index_count);
 /* which way the viewer is from what is being drawn, in degrees around it */
-float render_viewer_angle(void);
+double render_viewer_angle(void);
 /* draws a flat RGBX picture from 0,0 to w,-h, using the current matrix */
-void render_picture(const void *pixels, int pixel_w, int pixel_h, float w, float h);
+void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, double h);
 
 /* copies what was drawn, as RGBA from the bottom row up */
 void render_read_pixels(int w, int h, void *pixels);

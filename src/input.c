@@ -367,7 +367,7 @@ static void mouseGrab(bool grab) {
     SDL_SetWindowRelativeMouseMode(window, grab);
 }
 
-static void mouseMotion(float xrel, float yrel) {
+static void mouseMotion(double xrel, double yrel) {
     if (dragging) {
         video_mouse_rot(xrel, yrel);
     }

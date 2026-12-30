@@ -30,7 +30,7 @@ void video_maximized(void);
 void video_mode_toggle(void);
 void video_style_toggle(void);
 void video_save_settings(void);
-void video_mouse_rot(float xrel, float yrel);
+void video_mouse_rot(double xrel, double yrel);
 void video_inc_tile(void);
 void video_dec_tile(void);
 
@@ -41,10 +41,10 @@ extern Uint8 prom[0x120];
 enum views { CLASSIC, THIRD_PERSON, FIRST_PERSON, CHASE_VIEW, MAX_VIEWS };
 
 /* how far the maze can be dragged, in degrees */
-#define MINTILT (-75.0f)
-#define MAXTILT 0.0f
-#define MINTURN (-90.0f)
-#define MAXTURN 90.0f
+#define MINTILT (-75.0)
+#define MAXTILT 0.0
+#define MINTURN (-90.0)
+#define MAXTURN 90.0
 
 #define FLIPX (matrix_scale(-1.0, 1.0, 1.0))
 #define FLIPY (matrix_scale(1.0, -1.0, 1.0))

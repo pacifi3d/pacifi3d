@@ -23,6 +23,8 @@ sprites as 3D models. See [README.md](README.md) for what it does and
   from versions up to 0.4.1 must not come back.
 - **OpenGL 3.3 and OpenGL ES 3.0 both work**, the second for Android one day.
   Only `src/render.c` calls OpenGL.
+- **Calculate in double precision.** Only what is given to OpenGL is `float`, as
+  OpenGL ES has nothing else.
 - **Older systems matter.** Check for newer SDL features when compiling, such as
   `SDL_VERSION_ATLEAST(3,4,0)` for saving PNGs.
 

@@ -21,8 +21,8 @@ enum { X, Y, Z };
 /* of Pac-Man and the ghosts */
 #define RADIUS 8.0
 
-extern float colors[0x10][3];
-extern float glcolors[0x80][3];
+extern double colors[0x10][3];
+extern double glcolors[0x80][3];
 extern int colortable[0x80];
 extern Uint32 paldata[0x10];
 extern Uint32 paldata2[0x80];
@@ -46,9 +46,9 @@ void draw_scared_ghost(int sprite, int color);
 void draw_pacman(int sprite, int color);
 
 /* parts shared by ghosts */
-#define GHOST_LIFT 1.0f /* so the bottom of the sheet is level with Pac-Man */
+#define GHOST_LIFT 1.0 /* so the bottom of the sheet is level with Pac-Man */
 extern int ghost_head_model, ghost_skirt_model;
-int new_pupils(float turn, float tilt);
+int new_pupils(double turn, double tilt);
 void draw_eyes(int pupils, int color, int pupil);
 
 /* the ghost that tears its sheet */
@@ -62,7 +62,7 @@ void draw_nail(int tile, int color);
 
 /* the giant Pac-Man is made of four sprites, and is drawn whole for any of them */
 #define IS_BIG_PACMAN(sprite) ((sprite) >= 16 && (sprite) <= 27)
-void big_pacman_middle(int sprite, float *x, float *y);
+void big_pacman_middle(int sprite, double *x, double *y);
 void draw_big_pacman(int sprite, int color);
 
 #endif

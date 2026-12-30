@@ -134,10 +134,10 @@ void pacman_shutdown(void) {
 
 void set_interrupt_vector(int vector) { interrupt_vector = vector; }
 
-float amount_frame_complete(void) {
-    float amount = (float)frame_cycles / Z80_VBL_CYCLES;
+double amount_frame_complete(void) {
+    double amount = (double)frame_cycles / Z80_VBL_CYCLES;
 
-    return amount > 1.0f ? 1.0f : amount;
+    return amount > 1.0 ? 1.0 : amount;
 }
 
 /* Wait until the next frame is due.

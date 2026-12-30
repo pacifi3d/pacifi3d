@@ -64,7 +64,7 @@ static void powerpill(int tile, int color) {
 }
 
 static void draw_box(int ix1, int ix2, int iy1, int iy2, int radius) {
-    float x1, x2, y1, y2, z1, z2;
+    double x1, x2, y1, y2, z1, z2;
     x1 = ix1 - radius;
     x2 = ix2 - radius;
     y1 = iy1 - radius;

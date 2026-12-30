@@ -19,12 +19,12 @@
 
 static int pacman_models[64];
 static int mouth_models[64];
-static float turn_z[64], turn_y[64];
+static double turn_z[64], turn_y[64];
 
-static float mesh[SLICES][STACKS][3];
-static float normals[SLICES][STACKS][3];
+static double mesh[SLICES][STACKS][3];
+static double normals[SLICES][STACKS][3];
 
-static void generate_pacman(int sprite, float mouth_angle, float rotz, float roty) {
+static void generate_pacman(int sprite, double mouth_angle, double rotz, double roty) {
     int i, j;
     int offset = mouth_angle / 360.0 * SLICES / 2.0;
     double beta;
@@ -127,7 +127,7 @@ void construct_pacman(void) {
 }
 
 /* yellow is a different one of the sprite's four colors for the giant */
-static void draw_model(int sprite, const float *yellow) {
+static void draw_model(int sprite, const double *yellow) {
     matrix_push();
     matrix_rotate(turn_z[sprite], 0.0, 0.0, 1.0);
     matrix_rotate(turn_y[sprite], 0.0, 1.0, 0.0);
@@ -145,7 +145,7 @@ static void draw_model(int sprite, const float *yellow) {
 void draw_pacman(int sprite, int color) { draw_model(sprite, glcolors[color + 3]); }
 
 /* from the middle of one of the four sprites to the middle of the giant */
-void big_pacman_middle(int sprite, float *x, float *y) {
+void big_pacman_middle(int sprite, double *x, double *y) {
     *x = (sprite & 1) ? -RADIUS : RADIUS; /* top left, top right, */
     *y = (sprite & 2) ? RADIUS : -RADIUS; /* bottom left, bottom right */
 }
@@ -153,7 +153,7 @@ void big_pacman_middle(int sprite, float *x, float *y) {
 void draw_big_pacman(int sprite, int color) {
     /* wide, narrow and whole, the same as the regular one */
     static const int same[] = {44, 46, 48};
-    float x, y;
+    double x, y;
 
     big_pacman_middle(sprite, &x, &y);
 
