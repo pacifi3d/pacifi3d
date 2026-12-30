@@ -11,9 +11,13 @@
 
 
 #include <SDL3/SDL.h>
+#include "settings.h"
 
 enum {NORTH, EAST, SOUTH, WEST};
 
+
+/* the usual switches of a real machine, unless changed by the player */
+extern arcade_settings arcade;
 
 /*-- input.c functions -----------------------------------------------------*/
 void input_init(void);

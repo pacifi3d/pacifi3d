@@ -73,6 +73,8 @@ static Uint32 turnkey[4][9];
 
 static Uint32 direction=0;
 
+arcade_settings arcade = {COINS_1, LIVES_3, BONUS_10000, NORMAL};
+
             
 /*--------------------------------------------------------------------------*/
 void input_init(void) {
@@ -445,8 +447,10 @@ Uint8 input_port_1_r (int Addr) {
 }
 
 /*--------------------------------------------------------------------------*/
+/* the last bit chooses the ghosts' usual names */
 Uint8 input_port_2_r (int Addr) {
-    return (keys>>16)&0xff;
+    return arcade.coins | (arcade.lives << 2) | (arcade.bonus << 4) |
+           (arcade.difficulty << 6) | 0x80;
 }
 
 /*--------------------------------------------------------------------------*/

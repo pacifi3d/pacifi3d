@@ -73,6 +73,21 @@ The view, lighting style, fullscreen and the tilt of the maze are remembered for
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`
 - **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
 
+### Arcade settings
+
+Like a real machine, the number of coins and lives can be changed. Close the game, then add or change these lines in `settings.txt`. If there is no such file yet, make one there.
+
+| Setting | Choices | Usually |
+| --- | --- | --- |
+| `coins` | Coins for each credit: `1`, `2`, `half` (two credits for a coin) or `free` | `1` |
+| `lives` | `1`, `2`, `3` or `5` | `3` |
+| `bonus` | Score for an extra life: `10000`, `15000`, `20000` or `none` | `10000` |
+| `difficulty` | `normal` or `hard` | `normal` |
+
+For example, `lives=5`.
+
+### Command line
+
 Use `--help` to see what can be given on the command line. To go straight to one of the cutscenes between levels, use `--cutscene 1`, `2` or `3`. The game carries on from there afterwards. Cutscenes and title screens are always shown in third person or classic view.
 
 ## Building
