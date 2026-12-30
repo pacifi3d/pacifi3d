@@ -16,6 +16,7 @@ Unreleased:
 - First person and chase views change to third person when there is
   no maze, so that cutscenes can be seen.
 - Fixed the fruit at the bottom of the screen in later levels.
+- Fixed small drawing faults at the edges of walls and sprites.
 - New Z80 emulator, jgz80, and sound emulation, which are more accurate.
 - Screen captures are saved as PNG, or BMP if built with an older SDL.
 - Set up like a usual arcade machine: one coin for a credit, 3 lives
