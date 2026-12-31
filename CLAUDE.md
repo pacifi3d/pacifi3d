@@ -63,5 +63,5 @@ Look at captured pictures too when something is meant to look different.
 
 ## Plans
 
-Not started, and to be discussed first: 3D fruit, Ms. Pac-Man, saved states and
+Not started, and to be discussed first: Ms. Pac-Man, saved states and
 an Android version.

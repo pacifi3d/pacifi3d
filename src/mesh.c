@@ -16,7 +16,7 @@
 #include "pacifi3d.h"
 #include "render.h"
 
-/* 256 tiles and 64 sprites in 4 colors, Pac-Man, ghosts and pills */
+/* 256 tiles and 64 sprites in 4 colors, Pac-Man, ghosts, fruit and pills */
 #define MAXMODELS 1400
 
 static int first_index[MAXMODELS + 1]; /* each model ends where the next starts */
@@ -133,6 +133,18 @@ void mesh_sphere(double x, double y, double z, double radius, int slices, int st
             }
         }
     }
+}
+
+/* a smooth line through evenly spaced heights, t is from 0 to points-1 */
+double smooth(const double *at, int points, double t) {
+    int i = SDL_clamp((int)t, 0, points - 2);
+    double f = t - i;
+    double b = at[i], c = at[i + 1];
+    double a = i > 0 ? at[i - 1] : 2.0 * b - c;
+    double d = i < points - 2 ? at[i + 2] : 2.0 * c - b;
+
+    return b +
+           0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
 }
 
 /* at right angles to the slopes in both directions, false if there aren't two */

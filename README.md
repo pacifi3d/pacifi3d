@@ -157,7 +157,7 @@ ROMs must never be committed or released. Each build runs `tools/check-no-roms.p
 - [x] Pupils on the ghost eyes
 - [x] Face on the scared ghost
 - [x] The big Pac-Man on cutscenes
-- [ ] 3D fruit models
+- [x] 3D fruit models
 - [x] Make controls rotate with Pac-Man in first-person view
 - [x] Fix sound glitches
 - [x] Zipped ROM support

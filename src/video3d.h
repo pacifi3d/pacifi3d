@@ -60,6 +60,12 @@ void draw_dragged_sheet(int sprite, int color);
 #define IS_NAIL(tile) ((tile) >= 96 && (tile) <= 109)
 void draw_nail(int tile, int color);
 
+/* cherry, strawberry, orange, bell, apple, melon, Galaxian and key */
+#define FRUITS 8
+#define IS_FRUIT(sprite) ((sprite) < FRUITS)
+void construct_fruit(void);
+void draw_fruit(int sprite, int color);
+
 /* the giant Pac-Man is made of four sprites, and is drawn whole for any of them */
 #define IS_BIG_PACMAN(sprite) ((sprite) >= 16 && (sprite) <= 27)
 void big_pacman_middle(int sprite, double *x, double *y);

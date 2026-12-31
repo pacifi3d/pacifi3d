@@ -13,6 +13,10 @@ Unreleased:
   mended ghost, and what is under its sheet.
 - Pupils on the ghosts' eyes, and a face on scared ghosts.
 - Ghosts stand on the floor, level with Pac-Man.
+- The fruit in the maze is now 3D, and turns. So are the Galaxian, bell
+  and key.
+- First person and chase views stay with Pac-Man when the Galaxian is
+  out. They went to the Galaxian instead.
 - First person and chase views change to third person when there is
   no maze, so that cutscenes can be seen.
 - Fixed the fruit at the bottom of the screen in later levels.
