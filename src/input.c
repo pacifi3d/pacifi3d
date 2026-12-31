@@ -15,6 +15,7 @@
 /* Joystick definitions */
 #define NUMPADS 2
 #define AXISTHRESHOLD 8000 /* of 32767, how far to push a stick */
+#define TILTSPEED 5.0      /* of a stick, as far as this much of a mouse each frame */
 #define JOYSTART 8         /* buttons on joysticks which are */
 #define JOYCOIN 9          /* not recognised as gamepads */
 
@@ -301,11 +302,42 @@ static void padButton(Pad *pad, int button, bool down) {
         case SDL_GAMEPAD_BUTTON_BACK:
             padKeys(padcoin[pad - pads], down);
             break;
+        /* B, X and Y where an Xbox gamepad has them, whatever they are called */
+        case SDL_GAMEPAD_BUTTON_EAST:
+            if (down) sound_toggle();
+            break;
+        case SDL_GAMEPAD_BUTTON_WEST:
+            if (down) video_style_toggle();
+            break;
+        case SDL_GAMEPAD_BUTTON_NORTH:
+            if (down) video_mode_toggle();
+            break;
         default:
             break;
     }
     if (dir) {
         padMotion(pad, down ? pad->buttons | dir : pad->buttons & ~dir, pad->stick);
+    }
+}
+
+/* slow near the middle, so that small changes are easy */
+static double tiltSpeed(Pad *pad, SDL_GamepadAxis axis) {
+    double value = SDL_GetGamepadAxis(pad->gamepad, axis);
+    double amount = (SDL_fabs(value) - AXISTHRESHOLD) / (SDL_JOYSTICK_AXIS_MAX - AXISTHRESHOLD);
+
+    if (amount <= 0.0) return 0.0;
+    amount = SDL_min(amount, 1.0);
+    return (value < 0.0 ? -TILTSPEED : TILTSPEED) * amount * amount;
+}
+
+/* The right stick is like dragging with the mouse, for as long as it is held */
+static void padTilt(void) {
+    int i;
+
+    for (i = 0; i < NUMPADS; i++) {
+        if (pads[i].gamepad == NULL) continue;
+        video_mouse_rot(tiltSpeed(&pads[i], SDL_GAMEPAD_AXIS_RIGHTX),
+                        tiltSpeed(&pads[i], SDL_GAMEPAD_AXIS_RIGHTY));
     }
 }
 
@@ -501,6 +533,7 @@ void processEvents(void) {
                 break;
         }
     }
+    padTilt();
 }
 
 /*--------------------------------------------------------------------------*/
