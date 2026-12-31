@@ -105,7 +105,7 @@ jobs:
     name: macOS
     if: github.event_name == 'workflow_dispatch'
     needs: no-roms
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 45
     env:
       OPTIONS: >-
