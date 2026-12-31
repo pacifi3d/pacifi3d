@@ -56,6 +56,7 @@ find_library(MATH_LIBRARY m)
 # --- Main executable ---
 set(PACIFI3D_SOURCES
     src/cutscene.c
+    src/fruit.c
     src/ghost.c
     src/input.c
     src/matrix.c

@@ -157,10 +157,12 @@ static void play(void) {
     int i, j, attempt, best = -1;
 
     for (i = 0; i < 8; i++) {
+        int sprite = memory[0x4ff0 + 2 * i] >> 2;
         int color = memory[0x4ff1 + 2 * i] & 0x1f;
         int x = (224 + 15 - memory[0x5060 + 2 * i] + 8) >> 3;
         int y = (272 - memory[0x5061 + 2 * i] + 8) >> 3;
 
+        if (sprite < 8) continue; /* fruit, one has the color of Pac-Man */
         if (color == 9) {
             px = x;
             py = y;
@@ -318,7 +320,7 @@ SDL_DECLSPEC SDL_Window *SDLCALL SDL_CreateWindow(const char *title, int w, int 
 SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
     static bool (*real)(SDL_Window *);
     static unsigned (*get_error)(void);
-    static const char *at, *view;
+    static const char *at, *view, *level;
     static int frames = 0, credits[3];
     static bool done = false;
     int frame;
@@ -334,6 +336,7 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
         if (name != NULL && !strcmp(name, "cutscene")) test = CUTSCENE;
         at = getenv("TEST_AT");
         view = getenv("TEST_VIEW");
+        level = getenv("TEST_LEVEL");
         if (file != NULL) pictures = fopen(file, "wb");
     }
     while (get_error() != 0) gl_errors++;
@@ -342,6 +345,8 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
     frame = ++frames;
     if (test == PLAY || test == SWITCHES) frame = start_game(credits);
     if (view != NULL) display_mode = at == NULL || picture_soon(at, frame) ? atoi(view) : 0;
+    /* only changes the fruit, as the speed was chosen when the game began */
+    if (level != NULL && frame > 0) memory[LEVEL] = atoi(level) - 1;
     if (test == PLAY && frame > 0) {
         input_direction(0); /* the player looks at the maze from above */
         play();

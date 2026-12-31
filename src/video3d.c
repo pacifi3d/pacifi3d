@@ -210,6 +210,7 @@ void init_pacman_3d_objs(void) {
 
     for (i = 0; i < 64; i++) {
         if (IS_BIG_PACMAN(i)) spriteptr[i] = draw_big_pacman;
+        if (IS_FRUIT(i)) spriteptr[i] = draw_fruit;
     }
 
     for (i = 0; i < 256; i++) {
@@ -268,6 +269,7 @@ void init_pacman_3d_objs(void) {
     construct_pacman();
     construct_ghost();
     construct_torn_ghost();
+    construct_fruit();
     init_pill();
     init_powerpill();
     init_floor();

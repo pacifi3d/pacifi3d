@@ -26,6 +26,8 @@ tests/run.py capture pictures --view third chase classic --at 2510
 tests/run.py capture pictures --view chase --style night --at 2510
 ```
 
+`--level 9` shows the fruit of that level, which is out at 2510. The rest of the game is still the first level.
+
 ## Memory mistakes
 
 This build stops at the first one. It needs `libasan` and `libubsan` on Fedora:

@@ -42,6 +42,9 @@ void mesh_sphere(double x, double y, double z, double radius, int slices, int st
 typedef void (*mesh_place)(double u, double v, double *point);
 void mesh_surface(mesh_place place, int across, int down);
 
+/* a smooth line through evenly spaced heights, t is from 0 to points-1 */
+double smooth(const double *at, int points, double t);
+
 void mesh_upload(void);
 void mesh_draw(int model);
 

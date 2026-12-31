@@ -43,7 +43,7 @@ def rom_sets():
     return sorted(sets, key=lambda name: ("puckman", "pacman", name).index(name))
 
 
-def play(build, test, *arguments, settings=None, pictures=None, at=(), view=None, size="800x600"):
+def play(build, test, *arguments, settings=None, pictures=None, at=(), view=None, level=None, size="800x600"):
     """Run the game, and return what the driver found out and the pictures."""
     with tempfile.TemporaryDirectory(prefix="pacifi3d-") as home:
         folder = pathlib.Path(home, "Pacifi3D")
@@ -60,6 +60,8 @@ def play(build, test, *arguments, settings=None, pictures=None, at=(), view=None
                    UBSAN_OPTIONS="print_stacktrace=1")
         if view is not None:
             env["TEST_VIEW"] = str(VIEWS.index(view))
+        if level is not None:
+            env["TEST_LEVEL"] = str(level)
         if at:
             env["TEST_AT"] = ",".join(map(str, at))
             env["TEST_PICTURES"] = str(pathlib.Path(home, "pictures"))
@@ -278,7 +280,7 @@ def capture():
     def job(view, style):
         def check():
             _, pictures = play(ARGS.build, "watch" if ARGS.cutscene else "play", *arguments, ARGS.game or rom_sets()[0],
-                               settings={"style": style}, at=ARGS.at, view=view, size="1600x1200")
+                               settings={"style": style}, at=ARGS.at, view=view, level=ARGS.level, size="1600x1200")
             for frame, picture in pictures.items():
                 save_png(folder / f"{view}-{style}-{frame}.png", picture, halve=True)
         return f"{view} {style}", check
@@ -307,6 +309,7 @@ def main():
             test.add_argument("folder")
             test.add_argument("--game")
             test.add_argument("--cutscene", type=int, choices=SCENE_LEVELS)
+            test.add_argument("--level", type=int, help="for its fruit, which is out at 2510")
             test.add_argument("--view", nargs="+", choices=VIEWS, default=["third"])
             test.add_argument("--style", nargs="+", choices=STYLES, default=["shaded"])
             test.add_argument("--at", nargs="+", type=int, default=[830], metavar="FRAME",

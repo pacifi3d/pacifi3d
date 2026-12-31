@@ -60,18 +60,6 @@ static void place_torn_skirt(double u, double v, double *p) {
     p[Z] = bottom * (1.0 - v);
 }
 
-/* a smooth line through evenly spaced heights, t is from 0 to count-1 */
-static double smooth(const double *at, int count, double t) {
-    int i = SDL_clamp((int)t, 0, count - 2);
-    double f = t - i;
-    double b = at[i], c = at[i + 1];
-    double a = i > 0 ? at[i - 1] : 2.0 * b - c;
-    double d = i < count - 2 ? at[i + 2] : 2.0 * c - b;
-
-    return b +
-           0.5 * f * (c - a + f * (2.0 * a - 5.0 * b + 4.0 * c - d + f * (3.0 * (b - c) + d - a)));
-}
-
 /* A bare leg shows through the tear. It bulges at the calf, and the foot points
  * out of the hole. */
 #define LEGX 5.4
