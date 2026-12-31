@@ -65,6 +65,7 @@ void draw_nail(int tile, int color);
 #define IS_FRUIT(sprite) ((sprite) < FRUITS)
 void construct_fruit(void);
 void draw_fruit(int sprite, int color);
+extern double fruit_turn; /* degrees, goes on each time it is drawn */
 
 /* the giant Pac-Man is made of four sprites, and is drawn whole for any of them */
 #define IS_BIG_PACMAN(sprite) ((sprite) >= 16 && (sprite) <= 27)

@@ -19,7 +19,7 @@ extern SDL_Window *window;
 extern int display_mode; /* one of the views below */
 
 /*-- video.c functions ----------------------------------------------------*/
-void video_init(void);
+void video_init(int w, int h); /* size of the window */
 void video_shutdown(void);
 void video_draw_screen(void);
 void video_save_snapshot(void);
@@ -31,6 +31,7 @@ void video_mode_toggle(void);
 void video_style_toggle(void);
 void video_save_settings(void);
 void video_mouse_rot(double xrel, double yrel);
+render_material_type tile_material(int tile);
 void video_inc_tile(void);
 void video_dec_tile(void);
 

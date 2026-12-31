@@ -100,10 +100,9 @@ static void load_settings(void) {
     arcade = s.arcade;
 }
 
-void video_init(void) {
+void video_init(int w, int h) {
     SDL_Rect usable;
     double scale;
-    int w = 800, h = 600;
 
     if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) {
         fatal_error("Could not start video: %s", SDL_GetError());
@@ -426,6 +425,12 @@ static void choose_view(void) {
     if (view >= FIRST_PERSON && !maze_shown) view = THIRD_PERSON;
 }
 
+render_material_type tile_material(int tile) {
+    if (textlayer[tile]) return MATERIAL_TEXT;
+    if (tile == 16 || tile == 20 || IS_NAIL(tile)) return MATERIAL_SPRITE;
+    return MATERIAL_WALL;
+}
+
 static void drawtile3d(int tile, int color, int x, int y) {
     if (view == CLASSIC) return;
     /* transparent tiles */
@@ -439,10 +444,8 @@ static void drawtile3d(int tile, int color, int x, int y) {
         matrix_identity();
         matrix_scale(2.0 / SCREENWIDTH, 2.0 / SCREENWIDTH, 2.0 / SCREENWIDTH);
         render_material(MATERIAL_TEXT);
-    } else if (tile == 16 || tile == 20 || IS_NAIL(tile)) {
-        render_material(MATERIAL_SPRITE);
     } else {
-        render_material(MATERIAL_WALL);
+        render_material(tile_material(tile));
     }
 
     color *= 4;

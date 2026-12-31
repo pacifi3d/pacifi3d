@@ -75,7 +75,7 @@ int main(int argc, char *argv[]) {
     load_game(game);
 
     /* Video init */
-    video_init();
+    video_init(800, 600);
 
     /* Exit procedures run in reverse order, and the OpenGL driver may have
      * just registered its own. Register again so that we shut down first,
