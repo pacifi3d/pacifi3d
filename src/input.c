@@ -263,6 +263,12 @@ static void padMotion(Pad *pad, Uint32 buttons, Uint32 stick) {
     padKeys((after & ~before) << shift, true);
 }
 
+/* let go of everything */
+static void padRelease(Pad *pad) {
+    padMotion(pad, 0, 0);
+    padKeys(padstart[pad - pads] | padcoin[pad - pads], false);
+}
+
 static void padAxis(Pad *pad, bool vertical, int value) {
     Uint32 low = vertical ? P1UP : P1LEFT;
     Uint32 high = vertical ? P1DOWN : P1RIGHT;
@@ -318,12 +324,38 @@ static void joyHat(Pad *pad, Uint8 value) {
     padMotion(pad, buttons, pad->stick);
 }
 
+#ifdef SDL_PLATFORM_ANDROID
+static bool padHasStick(const Pad *pad) {
+    if (pad->gamepad != NULL) return SDL_GamepadHasAxis(pad->gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+    return pad->joystick != NULL && SDL_GetNumJoystickAxes(pad->joystick) > 0;
+}
+
+/* Here anything with arrow keys counts as a gamepad, even a keyboard. Those only
+ * get to be player 1 while there is no real gamepad. */
+static void padRealFirst(void) {
+    Pad other;
+
+    if (padHasStick(&pads[0]) || !padHasStick(&pads[1])) return;
+
+    padRelease(&pads[0]);
+    padRelease(&pads[1]);
+    other = pads[0];
+    pads[0] = pads[1];
+    pads[1] = other;
+}
+#endif
+
 /* called for each pad present at startup, and whenever one is plugged in */
 static void padOpen(SDL_JoystickID id) {
     Pad *pad = NULL;
     int i;
 
     if (padFind(id) != NULL) return;
+
+#ifdef SDL_PLATFORM_ANDROID
+    /* make room for a real one, by letting go of the last which isn't */
+    if (pads[0].id != 0 && pads[1].id != 0 && !padHasStick(&pads[1])) padClose(&pads[1]);
+#endif
 
     for (i = NUMPADS - 1; i >= 0; i--) {
         if (pads[i].id == 0) pad = &pads[i];
@@ -340,15 +372,16 @@ static void padOpen(SDL_JoystickID id) {
         printf(
             "Player %d: %s\n", (int)(pad - pads) + 1,
             pad->gamepad ? SDL_GetGamepadName(pad->gamepad) : SDL_GetJoystickName(pad->joystick));
+#ifdef SDL_PLATFORM_ANDROID
+        padRealFirst();
+#endif
     }
 }
 
 static void padClose(Pad *pad) {
     if (pad->id == 0) return;
 
-    /* let go of everything */
-    padMotion(pad, 0, 0);
-    padKeys(padstart[pad - pads] | padcoin[pad - pads], false);
+    padRelease(pad);
 
     if (pad->gamepad != NULL) SDL_CloseGamepad(pad->gamepad);
     if (pad->joystick != NULL) SDL_CloseJoystick(pad->joystick);
@@ -381,9 +414,17 @@ void processEvents(void) {
         switch (event.type) {
             case SDL_EVENT_KEY_DOWN:
                 if (event.key.repeat) break;
+#ifdef SDL_PLATFORM_ANDROID
+                if (event.key.scancode == SDL_SCANCODE_AC_BACK) {
+                    /* Leave the game paused. Otherwise it would end, and this is
+                     * easily done by accident. */
+                    SDL_MinimizeWindow(window);
+                    break;
+                }
+#endif
                 if ((event.key.mod & SDL_KMOD_ALT) && event.key.scancode == SDL_SCANCODE_F4) {
                     /* before F4 can change the lighting */
-                    exit(0);
+                    pacman_quit();
                 } else if ((event.key.mod & SDL_KMOD_ALT) &&
                            (event.key.scancode == SDL_SCANCODE_RETURN ||
                             event.key.scancode == SDL_SCANCODE_KP_ENTER)) {
@@ -453,7 +494,7 @@ void processEvents(void) {
                 break;
 
             case SDL_EVENT_QUIT:
-                exit(0);
+                pacman_quit();
                 break;
 
             default:

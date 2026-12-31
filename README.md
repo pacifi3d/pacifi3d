@@ -34,6 +34,14 @@ By default, Pacifi3D attempts to load `puckman`.
 
 > **Note:** Pacifi3D requires real arcade ROMs to function. ROMs are **not** included in this repository.
 
+### Android
+
+There is no download for Android yet, but the app can be [built](COMPILING) and put on a phone or tablet with Android 8 or newer. It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
+
+The first time, the app asks for your ROMs. Copy the zip files to the phone, such as to its Downloads, and choose them. Press and hold to choose more than one, as some sets also need `puckman.zip`. The app keeps its own copy, which other apps can't see and which isn't included in Android's backups. To choose different ones, clear the app's storage in Android's settings.
+
+Going back or to the home screen pauses the game.
+
 ### Supported ROM Sets
 
 Pacifi3D currently supports the following MAME Pac-Man sets:
@@ -72,10 +80,11 @@ The view, lighting style, fullscreen and the tilt of the maze are remembered for
 - **Windows:** `%APPDATA%\Pacifi3D\settings.txt`
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`
 - **macOS:** `~/Library/Application Support/Pacifi3D/settings.txt`
+- **Android:** clear the app's storage in Android's settings, which also removes the ROMs
 
 ### Arcade settings
 
-Like a real machine, the number of coins and lives can be changed. Close the game, then add or change these lines in `settings.txt`. If there is no such file yet, make one there.
+Like a real machine, the number of coins and lives can be changed, though not on Android yet. Close the game, then add or change these lines in `settings.txt`. If there is no such file yet, make one there.
 
 | Setting | Choices | Usually |
 | --- | --- | --- |
@@ -124,7 +133,7 @@ cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win64
 ```
 
-See [COMPILING](COMPILING) for the packages to install on Fedora, Debian and Ubuntu, including those for the tests, and for notes on each platform.
+See [COMPILING](COMPILING) for the packages to install on Fedora, Debian and Ubuntu, including those for the tests, for how to build the Android app, and for notes on each platform.
 
 ### Running under WSL
 
@@ -180,6 +189,7 @@ This doesn't cover Pac-Man itself. Its name, characters and ROMs belong to Banda
 - **Z80 emulator** — [jgz80](https://github.com/carmiker/jgz80) by Nicolas Allemand, Rupert Carmichael and rofl0r, under the [MIT license](src/jgz80/LICENSE)
 - **ZIP decompression** — [puff](https://github.com/madler/zlib/tree/master/contrib/puff) by Mark Adler, from zlib, under the zlib license
 - **SDL library** — [Sam Lantinga et al.](https://www.libsdl.org)
+- **Gradle wrapper** — [Gradle](https://gradle.org), which builds the Android app, under the Apache License 2.0. It isn't part of the app
 - **Pac-Man** — (c) 1980 Namco Limited, now [Bandai Namco Entertainment](https://www.bandainamcoent.com)
 
 Versions up to 0.4.1 used sound and video code from MAME, and Marat Fayzullin's Z80 emulator.

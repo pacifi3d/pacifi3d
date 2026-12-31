@@ -21,7 +21,7 @@ sprites as 3D models. See [README.md](README.md) for what it does and
   `CMakeLists.txt`, and credit it in the README. Each of our own source files
   starts with the SPDX line and copyright. The old Z80, sound and video code
   from versions up to 0.4.1 must not come back.
-- **OpenGL 3.3 and OpenGL ES 3.0 both work**, the second for Android one day.
+- **OpenGL 3.3 and OpenGL ES 3.0 both work**, the second for Android.
   Only `src/render.c` calls OpenGL.
 - **Calculate in double precision.** Only what is given to OpenGL is `float`, as
   OpenGL ES has nothing else.
@@ -46,6 +46,12 @@ cmake --build build-win64
 ./build-win64/pacifi3d.exe
 ```
 
+The Android app needs the tools listed in [COMPILING](COMPILING):
+
+```sh
+cd android && ./gradlew assembleDebug
+```
+
 ## Testing
 
 [tests/README.md](tests/README.md) describes the tests, which play the game
@@ -63,5 +69,8 @@ Look at captured pictures too when something is meant to look different.
 
 ## Plans
 
-Not started, and to be discussed first: Ms. Pac-Man, saved states and
-an Android version.
+Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. Next,
+one pull request each: more gamepad buttons, touch controls, then GitHub building
+the APK.
+
+Not started, and to be discussed first: Ms. Pac-Man and saved states.

@@ -118,6 +118,61 @@ not available. Set PACIFI3D_GLES=1 when running it to try OpenGL ES first:
 
   PACIFI3D_GLES=1 ./build/pacifi3d
 
+Android
+-------
+Building the app needs Java 17 or newer, and Android's own tools. Everything
+else, such as Gradle and SDL3, is downloaded by the first build. These steps are
+for Linux, including WSL.
+
+Fedora:
+
+  sudo dnf install java-25-openjdk-devel curl unzip
+
+Debian and Ubuntu:
+
+  sudo apt install default-jdk-headless curl unzip
+
+Then get Android's command line tools. This is the version tried here, and
+https://developer.android.com/studio has the newest, at the bottom of the page:
+
+  export ANDROID_HOME=$HOME/Android/Sdk
+  mkdir -p $ANDROID_HOME/cmdline-tools
+  cd $ANDROID_HOME/cmdline-tools
+  curl -O https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+  unzip commandlinetools-linux-17093898_latest.zip
+  mv cmdline-tools latest
+
+And use them to get the rest, which takes about 3 GB. This accepts Google's
+license, https://developer.android.com/studio/terms, without asking:
+
+  latest/bin/android sdk install "platform-tools" "platforms;android-36" \
+    "build-tools;36.0.0" "ndk;29.0.14206865" "cmake;4.1.2"
+
+Add the export line to ~/.bashrc too, as every build needs it.
+
+Back in this repository, build the app:
+
+  cd android
+  ./gradlew assembleDebug
+
+It will be created at android/build/outputs/apk/debug/pacifi3d-debug.apk, for
+64-bit phones and the emulator.
+
+To put it on a phone, turn on developer options (Settings > About phone, and tap
+the build number seven times), then USB debugging in those options. Connect the
+phone to the computer, allow it when the phone asks, and:
+
+  $ANDROID_HOME/platform-tools/adb install -r build/outputs/apk/debug/pacifi3d-debug.apk
+
+WSL doesn't see USB devices, so use adb for Windows there. It comes with Android
+Studio, or with the platform tools for Windows from
+https://developer.android.com/tools/releases/platform-tools
+
+  "$(wslpath "$(cmd.exe /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r')")/Android/Sdk/platform-tools/adb.exe" \
+    install -r "$(wslpath -w build/outputs/apk/debug/pacifi3d-debug.apk)"
+
+What the game says can be read with "adb logcat -s SDL/APP".
+
 Cross-Compiling for Windows (MinGW-w64)
 ---------------------------------------
 Fedora:

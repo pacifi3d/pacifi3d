@@ -39,6 +39,7 @@ SDL_NORETURN void fatal_error(SDL_PRINTF_FORMAT_STRING const char *format, ...)
 
 void pacman_reset(void);
 void pacman_shutdown(void);
+void pacman_quit(void); /* at the end of this frame */
 void set_interrupt_vector(int);
 
 void sound_init(void);

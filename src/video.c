@@ -109,6 +109,10 @@ void video_init(int w, int h) {
     }
 
     load_settings();
+#ifdef SDL_PLATFORM_ANDROID
+    /* hides the bars at the edges of the screen */
+    fullscreen = true;
+#endif
 
     window = render_create_window(
         VERSION1, w, h, SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | SDL_WINDOW_HIDDEN);
