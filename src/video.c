@@ -27,7 +27,9 @@
 #define PICTUREHEIGHT 0.875
 
 #define TOTAL_COLORS 0x80
+/* the Galaxian has the same color */
 #define PACMAN_COLOR 9
+#define IS_PACMAN(sprite, color) ((color) == PACMAN_COLOR && !IS_FRUIT(sprite))
 
 /*-- Global Variables --------------------------------------------------------*/
 Uint8 tilerom[0x1000];
@@ -541,7 +543,7 @@ static void drawsprite3d(int sprite, int color, bool flipx, bool flipy, int x, i
     if (magictile >= 0 && magictile < 64) sprite = magictile;
 
     /* disable pacman for 1st person view */
-    if (view == FIRST_PERSON && color == PACMAN_COLOR) return;
+    if (view == FIRST_PERSON && IS_PACMAN(sprite, color)) return;
 
     if (color == 0) return;
 
@@ -694,7 +696,7 @@ static void video_pacman_view(void) {
 
     for (i = SPRITES - 1; i >= 0; i--) {
         pacman = sprite_info(i);
-        if (pacman.color == PACMAN_COLOR) break;
+        if (IS_PACMAN(pacman.sprite, pacman.color)) break;
     }
 
     /* stay where he was last if he isn't there */
