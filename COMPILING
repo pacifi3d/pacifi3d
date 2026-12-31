@@ -3,8 +3,18 @@ Building Pacifi3D
 
 Requirements:
 - CMake 3.16 or newer
-- A C compiler (GCC, Clang, or MinGW-w64)
+- A C compiler (GCC, Clang, MinGW-w64 or Microsoft's)
 - SDL3 development libraries
+
+Fedora:
+
+  sudo dnf install cmake gcc SDL3-devel
+
+Debian 13, Ubuntu 26.04, or newer:
+
+  sudo apt install cmake build-essential libsdl3-dev
+
+Older ones have no SDL3 package, so include it as described below.
 
 Configure and build (Release by default):
 
@@ -25,11 +35,53 @@ Packaging (TGZ on Unix, ZIP on Windows):
   cd build
   cpack
 
+Including SDL3
+--------------
+This downloads SDL3 and builds it into the game, as is done for releases:
+
+  cmake -B build -DPACIFI3D_BUNDLED_SDL=ON
+  cmake --build build
+
+On Linux it needs these instead of the SDL3 package. SDL leaves out what it
+doesn't find, such as a kind of sound.
+
+Fedora:
+
+  sudo dnf install cmake gcc pkgconf-pkg-config \
+    libglvnd-devel libdrm-devel mesa-libgbm-devel \
+    libX11-devel libXext-devel libXrandr-devel libXcursor-devel \
+    libXfixes-devel libXi-devel libXScrnSaver-devel libXtst-devel \
+    libxkbcommon-devel wayland-devel libdecor-devel \
+    alsa-lib-devel pulseaudio-libs-devel pipewire-devel \
+    systemd-devel dbus-devel
+
+Debian and Ubuntu:
+
+  sudo apt install cmake build-essential pkg-config \
+    libgl-dev libegl-dev libdrm-dev libgbm-dev \
+    libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+    libxfixes-dev libxi-dev libxss-dev libxtst-dev \
+    libxkbcommon-dev libwayland-dev libdecor-0-dev \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev \
+    libudev-dev libdbus-1-dev
+
+Tests
+-----
+tests/README.md describes these. On Linux they need the SDL3 package, not the
+included one, and also Python, git and Mesa's software OpenGL. The memory check
+needs libasan and libubsan, which come with GCC on Debian and Ubuntu.
+
+Fedora:
+
+  sudo dnf install python3 git tar mesa-dri-drivers mesa-libEGL \
+    libasan libubsan
+
+Debian and Ubuntu:
+
+  sudo apt install python3 git libgl1-mesa-dri libegl1
+
 Platform Notes
 --------------
-- Linux (Fedora/RHEL): install cmake, gcc, and SDL3-devel.
-- Linux (Debian/Ubuntu): install cmake, build-essential, and libsdl3-dev.
-  SDL3 needs Debian 13 / Ubuntu 25.04 or newer.
 - macOS: install SDL3 and configure with CMake; builds a
   Pacifi3D.app bundle with src/macosx/pacifi3d.icns and Info.plist.
 - Windows (native MinGW): CMake automatically embeds src/win32/pacman.rc and
@@ -37,8 +89,20 @@ Platform Notes
 
 Formatting
 ----------
-Code is laid out by clang-format 23, which GitHub checks. On Fedora it is in
-clang-tools-extra. Elsewhere use: pipx install clang-format==23.1.8
+Code is laid out by clang-format 23.1.8, which GitHub checks. The scripts in
+tools/ also need Python and git.
+
+Fedora 45:
+
+  sudo dnf install python3 git clang-tools-extra
+
+Debian, Ubuntu, and Fedora with another version of clang-format:
+
+  sudo apt install python3 git pipx     (or sudo dnf install)
+  pipx install clang-format==23.1.8
+  pipx ensurepath                       (then open a new terminal)
+
+Then:
 
   tools/format.py           change the files
   tools/format.py --check   only say what needs changing
@@ -54,19 +118,26 @@ not available. Set PACIFI3D_GLES=1 when running it to try OpenGL ES first:
 
   PACIFI3D_GLES=1 ./build/pacifi3d
 
-Cross-Compiling for Windows from Fedora (MinGW-w64)
----------------------------------------------------
-Install the required Fedora packages:
+Cross-Compiling for Windows (MinGW-w64)
+---------------------------------------
+Fedora:
 
-  sudo dnf install mingw64-gcc mingw64-SDL3 mingw64-filesystem
-
-Configure and build using the bundled toolchain file:
+  sudo dnf install cmake mingw64-gcc mingw64-SDL3 mingw64-filesystem
 
   cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
+  cmake --build build-win64
+
+Debian and Ubuntu have no SDL3 package for MinGW, so include it. SDL needs the
+C++ compiler too:
+
+  sudo apt install cmake make g++-mingw-w64-x86-64
+
+  cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake \
+    -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++ -DPACIFI3D_BUNDLED_SDL=ON
   cmake --build build-win64
 
 The Windows executable will be created at build-win64/pacifi3d.exe.
 
 Runtime DLLs on Windows:
-CMake automatically copies SDL3.dll into build-win64/ alongside pacifi3d.exe
-and includes it in CPack ZIP packages.
+Unless SDL3 is included, CMake copies SDL3.dll into build-win64/ alongside
+pacifi3d.exe, and adds it to CPack ZIP packages.

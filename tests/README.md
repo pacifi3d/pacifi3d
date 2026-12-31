@@ -1,6 +1,6 @@
 # Tests
 
-These play the real game, without a window, on Linux. There is also a [viewer](#viewer) for the models. All but `zip` need your own ROMs in `roms/`, and use every set they find there.
+These play the real game, without a window, on Linux. There is also a [viewer](#viewer) for the models. All but `zip` need your own ROMs in `roms/`, and use every set they find there. [COMPILING](../COMPILING) lists the packages to install.
 
 ```sh
 cmake -B build-test -DPACIFI3D_TESTS=ON
@@ -48,7 +48,7 @@ cmake --build build-win64
 
 ## Memory mistakes
 
-This build stops at the first one. It needs `libasan` and `libubsan` on Fedora:
+This build stops at the first one. On Fedora it needs `libasan` and `libubsan`:
 
 ```sh
 cmake -B build-asan -DPACIFI3D_TESTS=ON -DPACIFI3D_SANITIZE=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo

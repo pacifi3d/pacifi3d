@@ -124,7 +124,7 @@ cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win64
 ```
 
-See [COMPILING](COMPILING) for platform-specific notes and runtime DLL details.
+See [COMPILING](COMPILING) for the packages to install on Fedora, Debian and Ubuntu, including those for the tests, and for notes on each platform.
 
 ### Running under WSL
 
