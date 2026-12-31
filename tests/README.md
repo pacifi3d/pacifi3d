@@ -1,6 +1,6 @@
 # Tests
 
-These play the real game, without a window, on Linux. All but `zip` need your own ROMs in `roms/`, and use every set they find there.
+These play the real game, without a window, on Linux. There is also a [viewer](#viewer) for the models. All but `zip` need your own ROMs in `roms/`, and use every set they find there.
 
 ```sh
 cmake -B build-test -DPACIFI3D_TESTS=ON
@@ -27,6 +27,24 @@ tests/run.py capture pictures --view chase --style night --at 2510
 ```
 
 `--level 9` shows the fruit of that level, which is out at 2510. The rest of the game is still the first level.
+
+## Viewer
+
+`viewer` shows any tile or sprite, both as the original picture and in 3D. Drag to turn and tilt it, and use the wheel to zoom. The rest of the keys are listed in its window.
+
+```sh
+build-test/viewer                               # or give it the name of another ROM set
+build-test/viewer --sprite 6 --style shiny
+build-test/viewer --tile 209 --tilt -30 --snap  # saves a picture and quits
+```
+
+It also works on Windows. Under WSL use that one, as it is faster:
+
+```sh
+cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake -DPACIFI3D_TESTS=ON
+cmake --build build-win64
+./build-win64/viewer.exe
+```
 
 ## Memory mistakes
 

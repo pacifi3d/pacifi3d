@@ -22,7 +22,7 @@
 
 enum { CHERRY, STRAWBERRY, ORANGE, BELL, APPLE, MELON, GALAXIAN, KEY };
 
-static double fruit_turn = 0.0;
+double fruit_turn = 0.0;
 
 /* one for each of the sprite's colors, the first is transparent */
 static int models[FRUITS][4];
