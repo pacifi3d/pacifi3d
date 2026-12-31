@@ -65,7 +65,7 @@ static void powerpill(int tile, int color) {
 
 /* Tiles that make up a wall touch each other. Faces there would be exactly as near
  * as the edge of the next tile, and show through here and there, so they are set
- * back by this much. */
+ * back by this much. Sprites don't join up, so theirs meet the top exactly. */
 #define SETBACK 0.05
 
 /* There is no bottom, as every view is from above */
@@ -114,7 +114,7 @@ static void extrude_sides(const Uint8 *picture, int size, int color, int dx, int
 
     for (line = 0; line < size; line++) {
         int next = line + dx + dy;
-        double setback = next < 0 || next >= size ? SETBACK : 0.0;
+        double setback = size == 8 && (next < 0 || next >= size) ? SETBACK : 0.0;
         int from = -1; /* where the side starts, if there is one */
 
         for (i = 0; i <= size; i++) {
