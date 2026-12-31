@@ -70,7 +70,6 @@ Look at captured pictures too when something is meant to look different.
 ## Plans
 
 Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. Next,
-one pull request each: more gamepad buttons, touch controls, then GitHub building
-the APK.
+one pull request each: touch controls, then GitHub building the APK.
 
 Not started, and to be discussed first: Ms. Pac-Man and saved states.

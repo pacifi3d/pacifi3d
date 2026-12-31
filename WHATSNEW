@@ -26,6 +26,8 @@ Unreleased:
 - Set up like a usual arcade machine: one coin for a credit, 3 lives
   and an extra one at 10,000. It was two coins, 5 lives and no extra.
   These can be changed, see the README.
+- Gamepads can change the view (Y), lighting (X) and sound (B), and tilt
+  the maze with the right stick.
 - Can be built for Android phones and tablets, to play with a gamepad.
 - Start with --cutscene 1, 2 or 3 to see a cutscene, or --help to
   see what else can be given.

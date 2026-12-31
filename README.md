@@ -65,15 +65,15 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 | Arrow keys / Gamepad d-pad or left stick | Move Pac-Man |
 | `1` / `2` / Gamepad Start | Start game |
 | `5` / `6` / Gamepad Back | Add coin |
-| `F1` | Cycle between camera views |
+| `F1` / Gamepad Y | Cycle between camera views |
 | `F2` | Reset Pac-Man |
-| `F3` | Toggle sound |
-| `F4` | Cycle between lighting styles: shaded, shiny, night, neon, and flat as in 2005 |
+| `F3` / Gamepad B | Toggle sound |
+| `F4` / Gamepad X | Cycle between lighting styles: shaded, shiny, night, neon, and flat as in 2005 |
 | `F11` / `Alt`+`Enter` / Maximize button | Toggle fullscreen |
 | `F12` | Save numbered screen capture (`snapXXXX.png`, or `.bmp` if built with SDL older than 3.4) |
 | `Escape` | Leave fullscreen |
 | `Alt`+`F4` / Close button | Quit |
-| Mouse click & drag | Tilt the maze in third-person view |
+| Mouse click & drag / Gamepad right stick | Tilt the maze in third-person view |
 
 The view, lighting style, fullscreen and the tilt of the maze are remembered for next time. To go back to how they were at first, delete `settings.txt`:
 
