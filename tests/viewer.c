@@ -66,6 +66,7 @@ void fatal_error(const char *format, ...) {
 
 void pacman_reset(void) {}
 void pacman_shutdown(void) {}
+void pacman_quit(void) {}
 void set_interrupt_vector(int vector) {}
 double amount_frame_complete(void) { return 0.0; }
 

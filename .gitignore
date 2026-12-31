@@ -1,5 +1,9 @@
 build/
 build-*/
+android/build/
+.gradle/
+.cxx/
+local.properties
 pacifi3d
 *.exe
 *.dll

@@ -29,6 +29,19 @@
 static char gamename[64];
 static const char *parent = "puckman";
 
+/* every game that load_set knows, with the usual ones first */
+static const char *const games[] = {
+    "puckman", "pacman", "puckmana", "puckmanf", "pacmanf",  "puckmod",
+    "pacmod",  "hangly", "hangly2",  "hangly3",  "newpuckx",
+};
+
+/* the first ROM that a game needs and which wasn't found */
+static struct {
+    const char *name; /* NULL if there are none */
+    int size;
+    Uint32 crc32;
+} missing;
+
 /* --- ROM source indexing (directories and ZIP archives) --- */
 
 typedef struct {
@@ -157,13 +170,13 @@ static void add_rom_dir(const char *dir) {
 }
 
 /* The folder that players are told to put ROMs in. */
-static const char *rom_home(void) {
+const char *rom_home(void) {
     static char path[512];
 
     if (path[0] == '\0') {
-#ifdef __APPLE__
+#if defined(__APPLE__) || defined(SDL_PLATFORM_ANDROID)
         /* macOS may run a downloaded app from a temporary place, so "next to
-         * the app" can't be relied on. */
+         * the app" can't be relied on. Android has no such place at all. */
         char *pref = SDL_GetPrefPath(NULL, "Pacifi3D");
         snprintf(path, sizeof(path), "%sroms", pref ? pref : "");
         SDL_free(pref);
@@ -296,6 +309,9 @@ static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint
     size_t sz = (size_t)size;
     Uint8 *dst = &region[offset];
 
+    /* the game can't be played, so don't look for the rest */
+    if (missing.name != NULL) return;
+
     /* Pass 1: exact filename match (case-insensitive) + CRC-32 verification */
     for (i = 0; i < rom_source_count; i++) {
         rom_source *src = &rom_sources[i];
@@ -344,20 +360,14 @@ static void rom_load(const char *name, int offset, int size, Uint8 *region, Uint
         }
     }
 
-    free_rom_sources();
-    fatal_error(
-        "Could not find the arcade ROM %s (%d bytes, CRC %08x), "
-        "which is needed to play \"%s\".\n\n"
-        "ROMs are not included with Pacifi3D. "
-        "Put your own copy of %s.zip in this folder:\n%s",
-        name, size, crc32, gamename, gamename, rom_home());
+    missing.name = name;
+    missing.size = size;
+    missing.crc32 = crc32;
 }
 
-void load_game(const char *name) {
-    snprintf(gamename, sizeof(gamename), "%s", name);
-
-    printf("Loading %s\n", name);
-    init_rom_sources();
+/* false if it is unknown, or something is missing */
+static bool load_set(const char *name) {
+    missing.name = NULL;
 
     if (!strcmp(name, "puckman")) {
         printf("Loading Puck Man (Japan, set 1)\n");
@@ -381,8 +391,7 @@ void load_game(const char *name) {
         rom_load("pm1-3.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("pm1-2.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
 
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "puckmanf")) {
@@ -400,8 +409,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "puckmod")) {
@@ -419,8 +427,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "puckmana")) {
@@ -444,8 +451,7 @@ void load_game(const char *name) {
 
         rom_load("6301.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("6301.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "pacman")) {
@@ -463,8 +469,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "pacmanf")) {
@@ -482,8 +487,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "pacmod")) {
@@ -501,8 +505,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "hangly")) {
@@ -520,8 +523,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "hangly2")) {
@@ -541,8 +543,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "hangly3")) {
@@ -566,8 +567,7 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
     if (!strcmp(name, "newpuckx")) {
@@ -585,10 +585,47 @@ void load_game(const char *name) {
 
         rom_load("82s126.1m", 0x0000, 0x0100, soundprom, 0xa9cc86bf);
         rom_load("82s126.3m", 0x0100, 0x0100, soundprom, 0x77245b66);
-        free_rom_sources();
-        return;
+        return missing.name == NULL;
     }
 
+    return false;
+}
+
+void load_game(const char *name) {
+    bool found;
+
+    snprintf(gamename, sizeof(gamename), "%s", name);
+
+    printf("Loading %s\n", name);
+    init_rom_sources();
+    found = load_set(name);
     free_rom_sources();
-    fatal_error("Unknown romset: %s\n\nSupported sets are:\n" GAMES_1 " " GAMES_2, name);
+
+    if (found) return;
+    if (missing.name == NULL) {
+        fatal_error("Unknown romset: %s\n\nSupported sets are:\n" GAMES_1 " " GAMES_2, name);
+    }
+    fatal_error(
+        "Could not find the arcade ROM %s (%d bytes, CRC %08x), "
+        "which is needed to play \"%s\".\n\n"
+        "ROMs are not included with Pacifi3D. "
+        "Put your own copy of %s.zip in this folder:\n%s",
+        missing.name, missing.size, missing.crc32, name, name, rom_home());
+}
+
+bool load_any_game(void) {
+    char **zips = SDL_GlobDirectory(rom_home(), "*.zip", SDL_GLOB_CASEINSENSITIVE, NULL);
+    char path[1024];
+    bool found = false;
+    size_t i;
+
+    for (i = 0; zips != NULL && zips[i] != NULL; i++) {
+        snprintf(path, sizeof(path), "%s/%s", rom_home(), zips[i]);
+        add_zip_source(path);
+    }
+    SDL_free(zips);
+
+    for (i = 0; i < SDL_arraysize(games) && !found; i++) found = load_set(games[i]);
+    free_rom_sources();
+    return found;
 }

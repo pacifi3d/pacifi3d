@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "android/choose.h"
 #include "cutscene.h"
 #include "icon.h"
 #include "jgz80/z80.h"
@@ -33,6 +34,8 @@ static int frame_cycles = 0; /* used so far in this frame */
 static Uint64 next_frame;
 
 static int interrupt_vector = 0xff;
+
+static bool quitting = false;
 
 //-- Function Prototypes -----------------------------------------------------
 static void pacman_run(void);
@@ -72,7 +75,15 @@ int main(int argc, char *argv[]) {
     memory_init();
 
     /* Load ROMS */
+#ifdef SDL_PLATFORM_ANDROID
+    (void)game; /* it plays the one it is given */
+    if (!android_load_game()) {
+        pacman_shutdown();
+        return 0;
+    }
+#else
     load_game(game);
+#endif
 
     /* Video init */
     video_init(800, 600);
@@ -105,6 +116,9 @@ int main(int argc, char *argv[]) {
     /* Enter Z80 loop */
     pacman_run();
 
+    /* Android keeps the program for a while after this, without calling what
+     * was registered */
+    pacman_shutdown();
     return 0;
 }
 
@@ -131,6 +145,8 @@ void pacman_shutdown(void) {
 
     SDL_Quit();
 }
+
+void pacman_quit(void) { quitting = true; }
 
 void set_interrupt_vector(int vector) { interrupt_vector = vector; }
 
@@ -178,9 +194,9 @@ static void end_frame(void) {
     throttle_speed();
 }
 
-/* z80 loop, only left by exit() */
+/* z80 loop */
 static void pacman_run(void) {
-    for (;;) {
+    while (!quitting) {
         while (frame_cycles < Z80_VBL_CYCLES) frame_cycles += z80_step(&cpu);
 
         end_frame();
