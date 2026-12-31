@@ -151,11 +151,13 @@ The [tests](tests/README.md) play the game without a window, and can compare its
 
 ### Releases
 
-GitHub Actions builds the Windows and Linux versions for every pull request and every change to `main`. To make a release:
+GitHub Actions builds the Windows, Linux and Android versions for every pull request and every change to `main`. To make a release:
 
 1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
 2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
 3. Try the downloads on the draft release that appears on GitHub, then publish it.
+
+The Android app isn't part of releases yet. The one listed under Artifacts on each run's page is for testing. Each has a different signature, so the one before must be uninstalled first, which also removes its ROMs and settings.
 
 The Mac version is only built when asked for: on GitHub, go to Actions → Build → Run workflow and choose a branch or tag. Its zip is then listed under Artifacts on that run's page, and can be added to a release by hand.
 

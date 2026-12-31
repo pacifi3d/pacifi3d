@@ -100,6 +100,34 @@ jobs:
           path: packages/pacifi3d-*
           if-no-files-found: error
 
+  # The tools in COMPILING are already on GitHub's machine
+  android:
+    name: Android
+    needs: no-roms
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      # The release version isn't signed, so only the debug one can be installed
+      - name: Build
+        working-directory: android
+        run: ./gradlew --no-daemon assembleDebug assembleRelease
+
+      - name: Check the app for ROMs
+        run: |
+          mkdir packages
+          version=$(sed -nE 's/^project\(pacifi3d VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
+          cp android/build/outputs/apk/debug/pacifi3d-debug.apk "packages/pacifi3d-$version-android-debug.apk"
+          ls -l packages
+          python3 tools/check-no-roms.py packages android/build/outputs/apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Android
+          path: packages/pacifi3d-*
+          if-no-files-found: error
+
   # Only when started by hand, as GitHub has not been providing a Mac
   mac:
     name: macOS
@@ -126,8 +154,10 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
+      # not Android's, as it is only for testing
       - uses: actions/download-artifact@v8
         with:
+          pattern: "{Linux,Windows}"
           path: packages
           merge-multiple: true
 
