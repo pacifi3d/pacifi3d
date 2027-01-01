@@ -5,4 +5,5 @@
     <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>
     </style>
+    <style name="Licenses" parent="@android:style/Theme.DeviceDefault.NoActionBar" />
 </resources>

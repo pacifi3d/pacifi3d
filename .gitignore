@@ -4,7 +4,7 @@ android/build/
 .gradle/
 .cxx/
 local.properties
-pacifi3d
+/pacifi3d
 *.exe
 *.dll
 *.tgz

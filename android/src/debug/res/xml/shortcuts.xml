@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2005-2026 Fosters -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="licenses"
+        android:icon="@mipmap/icon"
+        android:shortcutShortLabel="@string/licenses">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="io.github.pacifi3d.debug"
+            android:targetClass="io.github.pacifi3d.LicensesActivity" />
+    </shortcut>
+</shortcuts>

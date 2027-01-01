@@ -22,7 +22,7 @@ Once the scene is transformed into 3D, the camera can also be placed at the play
 
 ## Usage
 
-1. Download Pacifi3D for Windows or Linux from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building). The macOS version is untested and has no download yet.
+1. Download Pacifi3D for Windows or Linux (or [Android](#android)) from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building). The macOS version is untested and has no download yet.
 2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details. On macOS, use `~/Library/Application Support/Pacifi3D/roms/`.
 3. Run the executable:
 
@@ -36,11 +36,11 @@ By default, Pacifi3D attempts to load `puckman`.
 
 ### Android
 
-There is no download for Android yet, but the app can be [built](COMPILING) and put on a phone or tablet with Android 8 or newer. It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
+The app is for phones and tablets with Android 8 or newer. Releases after 0.4.1 have it on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
 
 The first time, the app asks for your ROMs. Copy the zip files to the phone, such as to its Downloads, and choose them. Press and hold to choose more than one, as some sets also need `puckman.zip`. The app keeps its own copy, which other apps can't see and which isn't included in Android's backups. To choose different ones, clear the app's storage in Android's settings.
 
-Going back or to the home screen pauses the game.
+Going back or to the home screen pauses the game. To read the licenses, press and hold the app's icon and choose Licenses.
 
 ### Supported ROM Sets
 
@@ -157,7 +157,9 @@ GitHub Actions builds the Windows, Linux and Android versions for every pull req
 2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
 3. Try the downloads on the draft release that appears on GitHub, then publish it.
 
-The Android app isn't part of releases yet. The one listed under Artifacts on each run's page is for testing. Each has a different signature, so the one before must be uninstalled first, which also removes its ROMs and settings.
+The Android app in releases is signed with our own key, as Android only installs an update which has the same signature. The key and its password are the repository secrets `ANDROID_KEYSTORE` (a PKCS #12 file, in base64) and `ANDROID_KEYSTORE_PASSWORD`. **Keep a copy of both elsewhere,** as GitHub doesn't show them again and there can be no updates without them.
+
+For pull requests and `main`, the app listed under Artifacts on the run's page is only for testing. It is called Pacifi3D Test and can be on the same phone as a release, with its own ROMs and settings. Each has a different signature, so the test app before must be uninstalled first. Running the workflow by hand, as below, makes a signed one.
 
 The Mac version is only built when asked for: on GitHub, go to Actions → Build → Run workflow and choose a branch or tag. Its zip is then listed under Artifacts on that run's page, and can be added to a release by hand.
 

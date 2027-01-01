@@ -2,7 +2,7 @@
 // Copyright (C) 2005-2026 Fosters
 
 // The Android app. All of the game is in ../src, and built by ../CMakeLists.txt.
-// The Java part is SDL's own.
+// The Java part is SDL's own, except for the page with the licenses.
 
 import java.security.MessageDigest
 
@@ -66,6 +66,21 @@ android {
         }
     }
 
+    buildTypes {
+        // For testing. It is an app of its own, so it can be on the same phone as a
+        // release. src/debug has what differs
+        debug {
+            applicationIdSuffix = '.debug'
+            externalNativeBuild {
+                cmake {
+                    cFlags '-DPACIFI3D_TEST_APP'
+                }
+            }
+        }
+    }
+
+    enableKotlin = false // it would add Kotlin's library, which nothing uses
+
     buildFeatures {
         prefab = true // the C part of SDL's library
     }
@@ -78,6 +93,51 @@ android {
     }
 }
 
+def sdl = getSdl()
+
+// All of them have to go with the app. LicensesActivity shows them
+abstract class CollectLicenses extends DefaultTask {
+    @Input abstract Property<String> getVersion()
+    @InputFile abstract RegularFileProperty getIntroduction()
+    @InputFile abstract RegularFileProperty getGpl()
+    @InputFile abstract RegularFileProperty getJgz80()
+    @InputFile abstract RegularFileProperty getPuff()
+    @InputFile abstract RegularFileProperty getSdl()
+    @OutputDirectory abstract DirectoryProperty getFolder()
+
+    @TaskAction
+    void collect() {
+        def zip = new java.util.zip.ZipFile(sdl.get().asFile)
+        def sdlLicense = zip.withCloseable { it.getInputStream(it.getEntry('META-INF/LICENSE.txt')).getText('UTF-8') }
+        // the comment which it starts with
+        def puffLicense = (puff.get().asFile.getText('UTF-8') =~ /(?s)\A\/\*(.*?)\*\//)[0][1]
+        def parts = [
+            introduction.get().asFile.getText('UTF-8').replace('%VERSION%', version.get()),
+            'SDL\n\n' + sdlLicense,
+            'jgz80\n\n' + jgz80.get().asFile.getText('UTF-8'),
+            'puff\n\n' + puffLicense,
+            gpl.get().asFile.getText('UTF-8'),
+        ]
+        folder.file('licenses.txt').get().asFile
+            .setText(parts.collect { it.stripTrailing() }.join('\n\n' + '-' * 72 + '\n\n') + '\n', 'UTF-8')
+    }
+}
+
+def collectLicenses = tasks.register('collectLicenses', CollectLicenses) {
+    version = gameVersion[1..3].join('.')
+    introduction = file('licenses.txt')
+    gpl = file('../LICENSE')
+    jgz80 = file('../src/jgz80/LICENSE')
+    puff = file('../src/puff/puff.h')
+    it.sdl = sdl
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(collectLicenses) { it.folder }
+    }
+}
+
 dependencies {
-    implementation files(getSdl())
+    implementation files(sdl)
 }

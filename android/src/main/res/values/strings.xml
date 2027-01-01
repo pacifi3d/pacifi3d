@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2005-2026 Fosters -->
+<resources>
+    <!-- src/debug has another for testing -->
+    <string name="app_name" translatable="false">Pacifi3D</string>
+
+    <string name="licenses">Licenses</string>
+</resources>
