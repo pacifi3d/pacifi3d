@@ -69,8 +69,7 @@ Look at captured pictures too when something is meant to look different.
 
 ## Plans
 
-Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. Next,
-one pull request each: a signed APK in releases, with the licenses in the app, and
+Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. Next:
 touch controls.
 
 Not started, and to be discussed first: Ms. Pac-Man and saved states.

@@ -11,7 +11,7 @@
          on a black screen in landscape, and carries on by itself when a gamepad
          is plugged in or the screen changes, which are the configChanges. -->
     <application
-        android:label="Pacifi3D"
+        android:label="@string/app_name"
         android:icon="@mipmap/icon"
         android:theme="@style/Game"
         android:appCategory="game"
@@ -34,6 +34,25 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
+
+        <!-- Opened by holding the app's icon, and by the game, see choose.c.
+             Without a taskAffinity of its own, the first would close the game. -->
+        <activity
+            android:name=".LicensesActivity"
+            android:exported="true"
+            android:label="@string/licenses"
+            android:taskAffinity="${applicationId}.licenses"
+            android:excludeFromRecents="true"
+            android:screenOrientation="userLandscape"
+            android:theme="@style/Licenses">
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
     </application>

@@ -28,7 +28,7 @@ Unreleased:
   These can be changed, see the README.
 - Gamepads can change the view (Y), lighting (X) and sound (B), and tilt
   the maze with the right stick.
-- Can be built for Android phones and tablets, to play with a gamepad.
+- An app for Android phones and tablets, to play with a gamepad.
 - Start with --cutscene 1, 2 or 3 to see a cutscene, or --help to
   see what else can be given.
 

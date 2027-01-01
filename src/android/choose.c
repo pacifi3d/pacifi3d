@@ -26,6 +26,14 @@
     "than one."
 #define NO_CHOOSER "Android could not show your files.\n\n%s"
 
+/* Opens the page with the licenses, see AndroidManifest.xml. It starts with the
+ * app's ID, as the one for testing can be on the same phone */
+#ifdef PACIFI3D_TEST_APP
+#define LICENSES_PAGE "io.github.pacifi3d.debug:licenses"
+#else
+#define LICENSES_PAGE "io.github.pacifi3d:licenses"
+#endif
+
 /* Android calls chosen() from another thread */
 static char *files[MAXFILES];
 static int file_count;
@@ -42,17 +50,26 @@ static void SDLCALL chosen(void *unused, const char *const *list, int filter) {
     SDL_SetAtomicInt(&chooser_done, 1);
 }
 
+enum { QUIT, LICENSES, CHOOSE };
+
 /* false to quit */
 static bool ask(const char *message) {
     const SDL_MessageBoxButtonData buttons[] = {
-        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, 0, "Quit"},
-        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, 1, "Choose"},
+        {SDL_MESSAGEBOX_BUTTON_ESCAPEKEY_DEFAULT, QUIT, "Quit"},
+        {0, LICENSES, "Licenses"},
+        {SDL_MESSAGEBOX_BUTTON_RETURNKEY_DEFAULT, CHOOSE, "Choose"},
     };
     const SDL_MessageBoxData box = {SDL_MESSAGEBOX_INFORMATION, NULL,    "Pacifi3D", message,
                                     SDL_arraysize(buttons),     buttons, NULL};
-    int button = 0;
+    int button;
 
-    return SDL_ShowMessageBox(&box, &button) && button == 1;
+    do {
+        button = QUIT;
+        if (!SDL_ShowMessageBox(&box, &button)) return false;
+        /* the question is there again on coming back */
+        if (button == LICENSES) SDL_OpenURL(LICENSES_PAGE);
+    } while (button == LICENSES);
+    return button == CHOOSE;
 }
 
 /* false if the app is to close */

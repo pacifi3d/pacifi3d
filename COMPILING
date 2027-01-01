@@ -156,7 +156,8 @@ Back in this repository, build the app:
   ./gradlew assembleDebug
 
 It will be created at android/build/outputs/apk/debug/pacifi3d-debug.apk, for
-64-bit phones and the emulator.
+64-bit phones and the emulator. It is called Pacifi3D Test, and can be on the same
+phone as the app from a release.
 
 To put it on a phone, turn on developer options (Settings > About phone, and tap
 the build number seven times), then USB debugging in those options. Connect the

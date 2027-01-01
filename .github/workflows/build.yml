@@ -5,7 +5,7 @@ on:
     branches: [main]
     tags: ["v*"]
   pull_request:
-  workflow_dispatch: # also builds the Mac version
+  workflow_dispatch: # also builds the Mac version, and signs the Android one
 
 permissions:
   contents: read
@@ -109,16 +109,42 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # The release version isn't signed, so only the debug one can be installed
+      # Gradle doesn't sign the release version, so that it never sees the key
       - name: Build
         working-directory: android
-        run: ./gradlew --no-daemon assembleDebug assembleRelease
+        run: |
+          ./gradlew --no-daemon assembleDebug assembleRelease
+          version=$(sed -nE 's/^project\(pacifi3d VERSION ([0-9.]+).*/\1/p' ../CMakeLists.txt)
+          echo "PACKAGE=packages/pacifi3d-$version-android" >> "$GITHUB_ENV"
+          mkdir ../packages
+
+      # Anyone can open a pull request, so those only get one for testing
+      - name: Package for testing
+        if: github.event_name != 'workflow_dispatch' && github.ref_type != 'tag'
+        run: cp android/build/outputs/apk/debug/pacifi3d-debug.apk "$PACKAGE-debug.apk"
+
+      # Always with the same key, as Android only updates an app with the same one
+      - name: Sign
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Signing needs the secrets ANDROID_KEYSTORE and ANDROID_KEYSTORE_PASSWORD"
+            exit 1
+          fi
+          tools=$ANDROID_HOME/build-tools/36.0.0
+          key=$RUNNER_TEMP/release.p12
+          trap 'rm -f "$key"' EXIT
+          (umask 077; base64 -d <<< "$KEYSTORE" > "$key")
+          "$tools/apksigner" sign --ks "$key" --ks-pass env:KEYSTORE_PASSWORD --v4-signing-enabled false \
+            --out "$PACKAGE.apk" android/build/outputs/apk/release/pacifi3d-release-unsigned.apk
+          "$tools/apksigner" verify --print-certs "$PACKAGE.apk"
+          "$tools/zipalign" -c -P 16 4 "$PACKAGE.apk"
 
       - name: Check the app for ROMs
         run: |
-          mkdir packages
-          version=$(sed -nE 's/^project\(pacifi3d VERSION ([0-9.]+).*/\1/p' CMakeLists.txt)
-          cp android/build/outputs/apk/debug/pacifi3d-debug.apk "packages/pacifi3d-$version-android-debug.apk"
           ls -l packages
           python3 tools/check-no-roms.py packages android/build/outputs/apk
 
@@ -148,16 +174,14 @@ jobs:
   release:
     name: Draft release
     if: github.event_name == 'push' && github.ref_type == 'tag'
-    needs: build
+    needs: [build, android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      # not Android's, as it is only for testing
       - uses: actions/download-artifact@v8
         with:
-          pattern: "{Linux,Windows}"
           path: packages
           merge-multiple: true
 
