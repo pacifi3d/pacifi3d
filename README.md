@@ -2,6 +2,8 @@
 
 Pacifi3D is a proof-of-concept Pac-Man emulator that replaces the original 2D Pac-Man sprites and tiles with 3D-rendered OpenGL graphics, allowing you to switch between third-person, first-person, chase, and classic views.
 
+**[Play in your browser](https://pacifi3d.github.io/pacifi3d/)** with your own ROMs, or [download it](https://github.com/pacifi3d/pacifi3d/releases) for Windows, Linux, macOS and Android.
+
 | Third Person View | First Person View |
 | :---: | :---: |
 | ![Third person view](doc/third-person.png) | ![First person view](doc/first-person.png) |
