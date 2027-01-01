@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2005-2026 Fosters -->
+<!-- The same as src/icon.bmp, with the same pixels -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+    <path fill="#FF0000" d="M2,14 H4 V8 H6 V6 H8 V4 H12 V2 H20 V4 H24 V6 H26 V8 H28 V14 H30 V30 H28 V28 H26 V26 H24 V28 H22 V30 H18 V26 H14 V30 H10 V28 H8 V26 H6 V28 H4 V30 H2 Z" />
+    <path fill="#DEDEDE" d="M8,10 H10 V8 H14 V10 H16 V16 H14 V18 H10 V16 H8 Z M20,10 H22 V8 H26 V10 H28 V16 H26 V18 H22 V16 H20 Z" />
+    <path fill="#2121DE" d="M12,12 H16 V16 H12 Z M24,12 H28 V16 H24 Z" />
+</svg>

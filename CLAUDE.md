@@ -52,6 +52,14 @@ The Android app needs the tools listed in [COMPILING](COMPILING):
 cd android && ./gradlew assembleDebug
 ```
 
+So does the web version, in `web/`. The browser calls the game once for each
+frame, so nothing in it may wait:
+
+```sh
+source ~/emsdk/emsdk_env.sh
+emcmake cmake -B build-web && cmake --build build-web && cmake --install build-web
+```
+
 ## Testing
 
 [tests/README.md](tests/README.md) describes the tests, which play the game
@@ -69,7 +77,7 @@ Look at captured pictures too when something is meant to look different.
 
 ## Plans
 
-Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. Next:
-touch controls.
+Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. The web version
+plays with a keyboard or gamepad. Next: touch controls, the same for both.
 
 Not started, and to be discussed first: Ms. Pac-Man and saved states.

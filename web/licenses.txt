@@ -1,0 +1,20 @@
+Pacifi3D %VERSION%
+
+Copyright (C) 2005-2026 Fosters
+
+Pacifi3D is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 2 of the License, or (at your option) any later
+version. It comes without any warranty. The license is at the end.
+
+The source code is at https://github.com/pacifi3d/pacifi3d
+
+It contains code from others, whose licenses come first:
+
+- SDL, for the screen, sound and gamepads
+- jgz80, the Z80 emulator
+- puff, which decompresses ZIP files
+- Emscripten, and the C library musl that comes with it, which run it in a browser
+
+None of this covers Pac-Man itself. Its name, characters and ROMs belong to
+Bandai Namco Entertainment, who have nothing to do with this project.

@@ -34,6 +34,10 @@ By default, Pacifi3D attempts to load `puckman`.
 
 > **Note:** Pacifi3D requires real arcade ROMs to function. ROMs are **not** included in this repository.
 
+### In a browser
+
+Play at <https://pacifi3d.github.io/pacifi3d/>, without installing anything. It needs a keyboard or gamepad, and a browser with WebGL 2, as all recent ones have. Choose the zip files of your ROMs the first time. They and the settings stay in that browser's own storage, and aren't sent anywhere. The [arcade settings](#arcade-settings) can't be changed there yet.
+
 ### Android
 
 The app is for phones and tablets with Android 8 or newer. It is on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file, from version 0.5.0. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
@@ -133,7 +137,7 @@ cmake -B build-win64 -DCMAKE_TOOLCHAIN_FILE=cmake/toolchain-mingw64.cmake
 cmake --build build-win64
 ```
 
-See [COMPILING](COMPILING) for the packages to install on Fedora, Debian and Ubuntu, including those for the tests, for how to build the Android app, and for notes on each platform.
+See [COMPILING](COMPILING) for the packages to install on Fedora, Debian and Ubuntu, including those for the tests, for how to build the Android app and the web version, and for notes on each platform.
 
 ### Running under WSL
 
@@ -151,7 +155,7 @@ The [tests](tests/README.md) play the game without a window, and can compare its
 
 ### Releases
 
-GitHub Actions builds the Windows, Linux and Android versions for every pull request and every change to `main`. To make a release:
+GitHub Actions builds the Windows, Linux, Android and web versions for every pull request and every change to `main`. Changes to `main` are also published on the web page. To make a release:
 
 1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
 2. Tag it with the same version and push the tag, e.g. `git tag v0.5.0 && git push origin v0.5.0`.
@@ -193,6 +197,7 @@ This doesn't cover Pac-Man itself. Its name, characters and ROMs belong to Banda
 - **Z80 emulator** — [jgz80](https://github.com/carmiker/jgz80) by Nicolas Allemand, Rupert Carmichael and rofl0r, under the [MIT license](src/jgz80/LICENSE)
 - **ZIP decompression** — [puff](https://github.com/madler/zlib/tree/master/contrib/puff) by Mark Adler, from zlib, under the zlib license
 - **SDL library** — [Sam Lantinga et al.](https://www.libsdl.org)
+- **Web version** — built with [Emscripten](https://emscripten.org), under the MIT license, and its C library [musl](https://musl.libc.org), also MIT
 - **Gradle wrapper** — [Gradle](https://gradle.org), which builds the Android app, under the Apache License 2.0. It isn't part of the app
 - **Pac-Man** — (c) 1980 Namco Limited, now [Bandai Namco Entertainment](https://www.bandainamcoent.com)
 

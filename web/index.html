@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2005-2026 Fosters -->
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="description" content="A Pac-Man emulator with 3D graphics, for your own copy of the arcade ROMs">
+    <title>Pacifi3D</title>
+    <link rel="icon" href="icon.svg">
+    <link rel="stylesheet" href="web.css">
+    <script src="pacifi3d.js" defer></script>
+    <script src="web.js" defer></script>
+</head>
+<body>
+    <canvas id="canvas" tabindex="-1"></canvas>
+    <main id="start">
+        <h1><img src="icon.svg" alt=""> Pacifi3D</h1>
+        <p id="message" role="status">Loading…</p>
+        <p>
+            <button id="play" type="button" hidden>Play</button>
+            <button id="choose" type="button" hidden>Choose ROMs</button>
+            <button id="forget" type="button" hidden>Remove ROMs</button>
+            <input id="files" type="file" accept=".zip,application/zip" multiple hidden>
+        </p>
+        <p>Your ROMs stay in this browser, and aren't sent anywhere.</p>
+        <table>
+            <tr><th scope="row">Arrows</th><td>Move</td></tr>
+            <tr><th scope="row">5</th><td>Insert a coin</td></tr>
+            <tr><th scope="row">1, 2</th><td>Start with one or two players</td></tr>
+            <tr><th scope="row">F1</th><td>Change the view</td></tr>
+            <tr><th scope="row">F4</th><td>Change the lighting</td></tr>
+            <tr><th scope="row">F3</th><td>Sound on or off</td></tr>
+            <tr><th scope="row">F11</th><td>Full screen</td></tr>
+            <tr><th scope="row">Mouse</th><td>Drag to tilt the maze</td></tr>
+        </table>
+        <p>Gamepads work too: Back for a coin, Start to play, Y for the view and X for the lighting.</p>
+        <p><a href="https://github.com/pacifi3d/pacifi3d">Source code and downloads</a> · <a href="licenses.txt">Licenses</a></p>
+    </main>
+</body>
+</html>
