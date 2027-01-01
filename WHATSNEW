@@ -1,7 +1,7 @@
 Pacifi3D (C) 2005 Fosters
 =========================
 
-Unreleased:
+2027-01-01: Pacifi3D 0.5.0
 - Now free software, under the GNU GPL version 2 or later.
 - New drawing code, which is faster. It needs OpenGL 3.3 or OpenGL ES 3.0.
 - Lighting. Press F4 to change between shaded, shiny, night,
@@ -28,7 +28,8 @@ Unreleased:
   These can be changed, see the README.
 - Gamepads can change the view (Y), lighting (X) and sound (B), and tilt
   the maze with the right stick.
-- An app for Android phones and tablets, to play with a gamepad.
+- An app for phones and tablets with Android 8 or newer. It needs a
+  gamepad to play.
 - Start with --cutscene 1, 2 or 3 to see a cutscene, or --help to
   see what else can be given.
 
