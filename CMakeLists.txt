@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 
 # Update this and WHATSNEW before tagging a release
-project(pacifi3d VERSION 0.4.1 LANGUAGES C)
+project(pacifi3d VERSION 0.5.0 LANGUAGES C)
 
 option(PACIFI3D_BUNDLED_SDL
     "Download SDL3 and build it into the executable, as used for releases" OFF)

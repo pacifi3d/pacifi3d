@@ -36,7 +36,7 @@ By default, Pacifi3D attempts to load `puckman`.
 
 ### Android
 
-The app is for phones and tablets with Android 8 or newer. Releases after 0.4.1 have it on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
+The app is for phones and tablets with Android 8 or newer. It is on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file, from version 0.5.0. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
 
 The first time, the app asks for your ROMs. Copy the zip files to the phone, such as to its Downloads, and choose them. Press and hold to choose more than one, as some sets also need `puckman.zip`. The app keeps its own copy, which other apps can't see and which isn't included in Android's backups. To choose different ones, clear the app's storage in Android's settings.
 
@@ -154,7 +154,7 @@ The [tests](tests/README.md) play the game without a window, and can compare its
 GitHub Actions builds the Windows, Linux and Android versions for every pull request and every change to `main`. To make a release:
 
 1. Set the version in `CMakeLists.txt`, describe the changes in `WHATSNEW`, and merge to `main`.
-2. Tag it with the same version and push the tag, e.g. `git tag v0.4.0 && git push origin v0.4.0`.
+2. Tag it with the same version and push the tag, e.g. `git tag v0.5.0 && git push origin v0.5.0`.
 3. Try the downloads on the draft release that appears on GitHub, then publish it.
 
 The Android app in releases is signed with our own key, as Android only installs an update which has the same signature. The key and its password are the repository secrets `ANDROID_KEYSTORE` (a PKCS #12 file, in base64) and `ANDROID_KEYSTORE_PASSWORD`. **Keep a copy of both elsewhere,** as GitHub doesn't show them again and there can be no updates without them.
