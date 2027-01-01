@@ -22,7 +22,7 @@ Once the scene is transformed into 3D, the camera can also be placed at the play
 
 ## Usage
 
-1. Download Pacifi3D for Windows or Linux (or [Android](#android)) from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building). The macOS version is untested and has no download yet.
+1. Download Pacifi3D for Windows, Linux or macOS (or [Android](#android)) from the [releases page](https://github.com/pacifi3d/pacifi3d/releases) and unzip it, or [build it yourself](#building). Nobody has reported playing the macOS version yet. macOS will block it at first, as Apple hasn't checked it: try to open it, then choose Open Anyway in System Settings, under Privacy & Security.
 2. Place arcade ROMs in `roms/` — either zipped (e.g., `roms/puckman.zip`) or unzipped inside subdirectories named after each game (e.g., `roms/puckman/`). Files are verified by CRC-32 and can fall back to matching CRCs regardless of filename. See [roms/rom.txt](roms/rom.txt) for details. On macOS, use `~/Library/Application Support/Pacifi3D/roms/`.
 3. Run the executable:
 
@@ -161,7 +161,7 @@ The Android app in releases is signed with our own key, as Android only installs
 
 For pull requests and `main`, the app listed under Artifacts on the run's page is only for testing. It is called Pacifi3D Test and can be on the same phone as a release, with its own ROMs and settings. Each has a different signature, so the test app before must be uninstalled first. Running the workflow by hand, as below, makes a signed one.
 
-The Mac version is only built when asked for: on GitHub, go to Actions → Build → Run workflow and choose a branch or tag. Its zip is then listed under Artifacts on that run's page, and can be added to a release by hand.
+The Mac version is only built when asked for: on GitHub, go to Actions → Build → Run workflow and choose a branch or tag. Its zip is then listed under Artifacts on that run's page, and can be added to a release by hand, with its line in `SHA256SUMS.txt`.
 
 ROMs must never be committed or released. Each build runs `tools/check-no-roms.py` over the git history and the finished packages, and stops if it recognises one.
 
