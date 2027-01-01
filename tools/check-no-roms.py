@@ -35,6 +35,19 @@ problems = []
 checked = 0
 
 
+def open_zip(name, data):
+    if not zipfile.is_zipfile(io.BytesIO(data)):
+        return None
+    try:
+        return zipfile.ZipFile(io.BytesIO(data))
+    except zipfile.BadZipFile:
+        # Older versions of Python take any file with a ZIP's end marker in it for
+        # one, such as our own program, which looks for that marker
+        if data.startswith(b"PK"):
+            problems.append(f"{name}: is a damaged ZIP file, so can't be checked")
+        return None
+
+
 def check(name, data):
     global checked
     checked += 1
@@ -43,8 +56,9 @@ def check(name, data):
     parts = re.split(r"[/\\:]+", name.lower())
     if "roms" in parts[:-1] and parts[-1] not in ("rom.txt", ""):
         problems.append(f"{name}: only rom.txt belongs in roms/")
-    if zipfile.is_zipfile(io.BytesIO(data)):
-        with zipfile.ZipFile(io.BytesIO(data)) as z:
+    archive = open_zip(name, data)
+    if archive:
+        with archive as z:
             for info in z.infolist():
                 if info.is_dir():
                     continue
