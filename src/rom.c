@@ -174,9 +174,10 @@ const char *rom_home(void) {
     static char path[512];
 
     if (path[0] == '\0') {
-#if defined(__APPLE__) || defined(SDL_PLATFORM_ANDROID)
+#if defined(__APPLE__) || defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_EMSCRIPTEN)
         /* macOS may run a downloaded app from a temporary place, so "next to
-         * the app" can't be relied on. Android has no such place at all. */
+         * the app" can't be relied on. Android has no such place at all, and
+         * browsers only keep this one. */
         char *pref = SDL_GetPrefPath(NULL, "Pacifi3D");
         snprintf(path, sizeof(path), "%sroms", pref ? pref : "");
         SDL_free(pref);

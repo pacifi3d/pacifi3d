@@ -15,6 +15,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef SDL_PLATFORM_EMSCRIPTEN
+#include <emscripten/html5.h>
+#endif
 
 #include "android/choose.h"
 #include "cutscene.h"
@@ -81,6 +84,9 @@ int main(int argc, char *argv[]) {
         pacman_shutdown();
         return 0;
     }
+#elif defined(SDL_PLATFORM_EMSCRIPTEN)
+    (void)game;
+    if (!load_any_game()) fatal_error("Those files don't have all the ROMs of a game.");
 #else
     load_game(game);
 #endif
@@ -116,9 +122,11 @@ int main(int argc, char *argv[]) {
     /* Enter Z80 loop */
     pacman_run();
 
+#ifndef SDL_PLATFORM_EMSCRIPTEN /* where it has only just started */
     /* Android keeps the program for a while after this, without calling what
      * was registered */
     pacman_shutdown();
+#endif
     return 0;
 }
 
@@ -156,6 +164,7 @@ double amount_frame_complete(void) {
     return amount > 1.0 ? 1.0 : amount;
 }
 
+#ifndef SDL_PLATFORM_EMSCRIPTEN
 /* Wait until the next frame is due.
  * Frames are scheduled from the previous deadline rather than from the time
  * we woke up, so that late wakeups do not change the average speed. */
@@ -170,6 +179,7 @@ static void throttle_speed(void) {
         next_frame = now;
     }
 }
+#endif
 
 //----------------------------------------------------------------------------
 /* at the end of each frame of the Z80 */
@@ -190,23 +200,58 @@ static void end_frame(void) {
     /* Update keys and Joystick */
     processEvents();
 
+#ifndef SDL_PLATFORM_EMSCRIPTEN
     /* Speed Throttle */
     throttle_speed();
+#endif
 }
 
+static void run_frame(void) {
+    while (frame_cycles < Z80_VBL_CYCLES) frame_cycles += z80_step(&cpu);
+
+    end_frame();
+    frame_cycles -= Z80_VBL_CYCLES;
+
+    /* Raise IRQ, which is taken after the next instruction, or the one
+     * after that if it was EI. It is lost if interrupts are off. */
+    z80_pulse_irq(&cpu, interrupt_vector);
+    frame_cycles += z80_step(&cpu);
+    if (cpu.iff1) frame_cycles += z80_step(&cpu);
+    z80_clr_irq(&cpu);
+}
+
+#ifdef SDL_PLATFORM_EMSCRIPTEN
+/* The browser calls this each time the screen is about to be drawn, and not at
+ * all while the page is hidden. */
+static EM_BOOL screen_refresh(double ms, void *unused) {
+    static double last = 0.0, interval = REFRESHTIME; /* smoothed */
+    Uint64 now = ms * SDL_NS_PER_MS;
+
+    if (ms - last < 50.0) interval += 0.05 * (ms - last - interval);
+    last = ms;
+
+    if (SDL_fabs(interval - REFRESHTIME) < 0.5) {
+        /* A 60 Hz screen is 1% slow. That is less noticeable than a jump each
+         * time that a frame has to be left out to catch up. */
+        run_frame();
+        next_frame = now + FRAMETIME;
+    } else {
+        if (now > next_frame + MAXLAG) next_frame = now;
+        for (; next_frame <= now; next_frame += FRAMETIME) run_frame();
+    }
+
+    if (quitting) pacman_shutdown();
+    return !quitting;
+}
+
+static void pacman_run(void) { emscripten_request_animation_frame_loop(screen_refresh, NULL); }
+
+/* for the page to see if it has to ask for ROMs */
+EMSCRIPTEN_KEEPALIVE bool web_has_roms(void);
+bool web_has_roms(void) { return load_any_game(); }
+#else
 /* z80 loop */
 static void pacman_run(void) {
-    while (!quitting) {
-        while (frame_cycles < Z80_VBL_CYCLES) frame_cycles += z80_step(&cpu);
-
-        end_frame();
-        frame_cycles -= Z80_VBL_CYCLES;
-
-        /* Raise IRQ, which is taken after the next instruction, or the one
-         * after that if it was EI. It is lost if interrupts are off. */
-        z80_pulse_irq(&cpu, interrupt_vector);
-        frame_cycles += z80_step(&cpu);
-        if (cpu.iff1) frame_cycles += z80_step(&cpu);
-        z80_clr_irq(&cpu);
-    }
+    while (!quitting) run_frame();
 }
+#endif

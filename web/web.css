@@ -1,0 +1,80 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+   Copyright (C) 2005-2026 Fosters */
+
+html, body {
+    margin: 0;
+    height: 100%;
+    background: #000;
+    color: #dedede;
+    font: 16px/1.5 system-ui, sans-serif;
+}
+
+/* the game follows this size */
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    outline: none;
+    touch-action: none;
+}
+
+main {
+    position: relative;
+    box-sizing: border-box;
+    max-width: 36rem;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 2rem max(1rem, env(safe-area-inset-left));
+    background: #000;
+}
+
+.playing main {
+    display: none;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    color: #ff0;
+}
+
+h1 img {
+    width: 1.5em;
+    vertical-align: bottom;
+}
+
+#message {
+    white-space: pre-line;
+}
+
+button {
+    margin: 0 .5rem .5rem 0;
+    padding: .6rem 1.2rem;
+    border: 2px solid #2121de;
+    border-radius: .5rem;
+    background: #000;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:hover, button:focus-visible {
+    background: #2121de;
+    color: #fff;
+}
+
+#play {
+    border-color: #ff0;
+    background: #ff0;
+    color: #000;
+    font-weight: bold;
+}
+
+th {
+    padding-right: 1.5rem;
+    text-align: left;
+}
+
+a {
+    color: #8f8fff;
+}

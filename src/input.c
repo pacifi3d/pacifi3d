@@ -429,7 +429,9 @@ static bool dragging = false;
 static void mouseGrab(bool grab) {
     if (dragging && !grab) video_save_settings();
     dragging = grab;
+#ifndef SDL_PLATFORM_EMSCRIPTEN /* browsers put a message over the game */
     SDL_SetWindowRelativeMouseMode(window, grab);
+#endif
 }
 
 static void mouseMotion(double xrel, double yrel) {

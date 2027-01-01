@@ -5,6 +5,9 @@ project(pacifi3d VERSION 0.5.0 LANGUAGES C)
 
 option(PACIFI3D_BUNDLED_SDL
     "Download SDL3 and build it into the executable, as used for releases" OFF)
+if(EMSCRIPTEN)
+    set(PACIFI3D_BUNDLED_SDL ON) # there is no other
+endif()
 option(PACIFI3D_TESTS "Build what tests/run.py needs, on Linux" OFF)
 option(PACIFI3D_SANITIZE "Stop at memory mistakes, which is slower" OFF)
 
@@ -93,6 +96,14 @@ elseif(ANDROID)
     list(APPEND PACIFI3D_SOURCES src/android/choose.c)
     add_library(pacifi3d SHARED ${PACIFI3D_SOURCES})
     set_target_properties(pacifi3d PROPERTIES OUTPUT_NAME main)
+elseif(EMSCRIPTEN)
+    # For web/web.js, which starts it
+    add_executable(pacifi3d ${PACIFI3D_SOURCES})
+    target_link_options(pacifi3d PRIVATE
+        -sENVIRONMENT=web -sMODULARIZE -sEXPORT_NAME=createPacifi3D -sINVOKE_RUN=0
+        -sEXPORTED_RUNTIME_METHODS=callMain,FS,IDBFS -lidbfs.js
+        -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
+        -sALLOW_MEMORY_GROWTH -sSTACK_SIZE=1MB)
 elseif(APPLE)
     set(MACOS_ICON "${CMAKE_CURRENT_SOURCE_DIR}/src/macosx/pacifi3d.icns")
     file(READ "${CMAKE_CURRENT_SOURCE_DIR}/src/macosx/Info.plist" MACOS_PLIST_CONTENT)
@@ -228,6 +239,15 @@ endif()
 # distributed, so only name files here and never whole directories of ROMs.
 if(CMAKE_INSTALL_PREFIX_INITIALIZED_TO_DEFAULT)
     set(CMAKE_INSTALL_PREFIX "${CMAKE_BINARY_DIR}/dist" CACHE PATH "" FORCE)
+endif()
+
+if(EMSCRIPTEN)
+    # a folder for a web server, instead of the packages below
+        include(cmake/weblicenses.cmake)
+    install(FILES "$<TARGET_FILE:pacifi3d>" "$<TARGET_FILE_DIR:pacifi3d>/pacifi3d.wasm"
+        web/index.html web/web.js web/web.css web/icon.svg "${WEB_LICENSES}"
+        DESTINATION .)
+    return()
 endif()
 
 install(TARGETS pacifi3d

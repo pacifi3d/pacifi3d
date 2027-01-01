@@ -370,7 +370,7 @@ SDL_Window *render_create_window(const char *title, int w, int h, SDL_WindowFlag
     SDL_Window *window;
     int i;
 
-#ifdef SDL_PLATFORM_ANDROID
+#if defined(SDL_PLATFORM_ANDROID) || defined(SDL_PLATFORM_EMSCRIPTEN)
     versions[0] = &mobile_gl;
 #else
     /* to try the Android drawing on a desktop */

@@ -112,6 +112,9 @@ void video_init(int w, int h) {
 #ifdef SDL_PLATFORM_ANDROID
     /* hides the bars at the edges of the screen */
     fullscreen = true;
+#elif defined(SDL_PLATFORM_EMSCRIPTEN)
+    /* browsers want the player to ask for it each time */
+    fullscreen = false;
 #endif
 
     window = render_create_window(
@@ -136,8 +139,10 @@ void video_init(int w, int h) {
         }
     }
 
+#ifndef SDL_PLATFORM_EMSCRIPTEN
     /* We keep our own time, as the display may not run at Pac-Man's speed */
     SDL_GL_SetSwapInterval(0);
+#endif
 
     if (fullscreen) SDL_SetWindowFullscreen(window, true);
     SDL_ShowWindow(window);
