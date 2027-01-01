@@ -3,6 +3,6 @@
      Copyright (C) 2005-2026 Fosters -->
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@android:color/black" />
-    <foreground android:drawable="@drawable/pacman" />
-    <monochrome android:drawable="@drawable/pacman" />
+    <foreground android:drawable="@drawable/ghost" />
+    <monochrome android:drawable="@drawable/ghost_outline" />
 </adaptive-icon>

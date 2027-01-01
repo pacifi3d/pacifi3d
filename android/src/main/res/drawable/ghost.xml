@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     Copyright (C) 2005-2026 Fosters -->
+<!-- The same as src/icon.bmp, with the same pixels
+     Android shows a circle or square from the middle 72 of 108 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.6"
+        android:scaleY="1.6"
+        android:translateX="28.4"
+        android:translateY="28.4">
+        <path
+            android:fillColor="#FF0000"
+            android:pathData="M2,14 H4 V8 H6 V6 H8 V4 H12 V2 H20 V4 H24 V6 H26 V8 H28 V14 H30 V30 H28 V28 H26 V26 H24 V28 H22 V30 H18 V26 H14 V30 H10 V28 H8 V26 H6 V28 H4 V30 H2 Z" />
+        <path
+            android:fillColor="#DEDEDE"
+            android:pathData="M8,10 H10 V8 H14 V10 H16 V16 H14 V18 H10 V16 H8 Z M20,10 H22 V8 H26 V10 H28 V16 H26 V18 H22 V16 H20 Z" />
+        <path
+            android:fillColor="#2121DE"
+            android:pathData="M12,12 H16 V16 H12 Z M24,12 H28 V16 H24 Z" />
+    </group>
+</vector>
