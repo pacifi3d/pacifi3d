@@ -182,6 +182,18 @@ def cutscenes():
                     for i, g in enumerate(rom_sets()) for s in SCENE_LEVELS])
 
 
+def touch():
+    """a touchscreen can do everything needed to play, in every ROM set"""
+    def job(game):
+        def check():
+            found, _ = play(ARGS.build, "touch", game, size="320x240")
+            # up, left, down, right and let go
+            expect(found, coin=1, steered="1,2,8,4,0", still_steering=1, other_side=1,
+                   two_fingers_steer=0, key=2, view=1, more_credits=0)
+        return f"{game} touch", check
+    return run_all([job(game) for game in rom_sets()])
+
+
 def zip_():
     """good and damaged compressed data"""
     chance, records = random.Random(1), bytearray()
@@ -288,8 +300,8 @@ def capture():
 
 
 def everything():
-    """zip, switches and cutscenes"""
-    return zip_() + switches() + cutscenes()
+    """zip, switches, touch and cutscenes"""
+    return zip_() + switches() + touch() + cutscenes()
 
 
 def main():
@@ -298,7 +310,8 @@ def main():
     parser.add_argument("--build", type=pathlib.Path, default=ROOT / "build-test" / "pacifi3d", help="the game to test")
     parser.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2), help="how many to run at once")
     tests = parser.add_subparsers(dest="test", required=True, metavar="test")
-    for name, function in (("all", everything), ("zip", zip_), ("switches", switches), ("cutscenes", cutscenes),
+    for name, function in (("all", everything), ("zip", zip_), ("switches", switches), ("touch", touch),
+                           ("cutscenes", cutscenes),
                            ("compare", compare), ("capture", capture)):
         test = tests.add_parser(name, help=function.__doc__, description=function.__doc__)
         test.set_defaults(function=function)

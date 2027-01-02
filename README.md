@@ -38,11 +38,11 @@ By default, Pacifi3D attempts to load `puckman`.
 
 ### In a browser
 
-Play at <https://pacifi3d.github.io/pacifi3d/>, without installing anything. It needs a keyboard or gamepad, and a browser with WebGL 2, as all recent ones have. Choose the zip files of your ROMs the first time. They and the settings stay in that browser's own storage, and aren't sent anywhere. The [arcade settings](#arcade-settings) can't be changed there yet.
+Play at <https://pacifi3d.github.io/pacifi3d/>, without installing anything. It needs a browser with WebGL 2, as all recent ones have, and plays with a keyboard, a gamepad or [touch](#touch). Choose the zip files of your ROMs the first time. They and the settings stay in that browser's own storage, and aren't sent anywhere. The [arcade settings](#arcade-settings) can't be changed there yet.
 
 ### Android
 
-The app is for phones and tablets with Android 8 or newer. It is on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file, from version 0.5.0. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It needs a gamepad to play. Dragging on the screen tilts the maze, but there are no other touch controls so far.
+The app is for phones and tablets with Android 8 or newer. It is on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file, from version 0.5.0. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It plays with [touch](#touch) or a gamepad.
 
 The first time, the app asks for your ROMs. Copy the zip files to the phone, such as to its Downloads, and choose them. Press and hold to choose more than one, as some sets also need `puckman.zip`. The app keeps its own copy, which other apps can't see and which isn't included in Android's backups. To choose different ones, clear the app's storage in Android's settings.
 
@@ -81,7 +81,16 @@ Pacifi3D currently supports the following MAME Pac-Man sets:
 | `Alt`+`F4` / Close button | Quit |
 | Mouse click & drag / Gamepad right stick | Tilt the maze in third-person view |
 
-The view, lighting style, fullscreen and the tilt of the maze are remembered for next time. To go back to how they were at first, delete `settings.txt`:
+### Touch
+
+| Touch | Action |
+| --- | --- |
+| Joystick | Move Pac-Man. It shows while playing, at the bottom left, or in the middle when the phone is upright. The button with two arrows moves it to the right or back. Using a gamepad or keyboard hides it |
+| Tap | Add a coin, or start the game if there is a credit |
+| Drag with two fingers | Tilt the maze in third-person view |
+| Buttons at the top | Camera view, lighting, sound, the side the joystick is on, and fullscreen where there is a choice. They show for a few seconds after a tap |
+
+The view, lighting style, fullscreen, the tilt of the maze and the joystick's side are remembered for next time. To go back to how they were at first, delete `settings.txt`:
 
 - **Windows:** `%APPDATA%\Pacifi3D\settings.txt`
 - **Linux:** `~/.local/share/Pacifi3D/settings.txt`

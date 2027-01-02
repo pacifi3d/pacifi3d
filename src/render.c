@@ -30,6 +30,7 @@
     X(void, BindRenderbuffer, (GLenum, GLuint))                                             \
     X(void, BindTexture, (GLenum, GLuint))                                                  \
     X(void, BindVertexArray, (GLuint))                                                      \
+    X(void, BlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum))                            \
     X(void, BufferData, (GLenum, GLsizeiptr, const void *, GLenum))                         \
     X(GLenum, CheckFramebufferStatus, (GLenum))                                             \
     X(void, Clear, (GLbitfield))                                                            \
@@ -169,10 +170,12 @@ static const char picture_vertex_shader[] =
     "}\n";
 static const char picture_fragment_shader[] =
     "uniform sampler2D picture;\n"
+    "uniform float opaque;\n" /* 1 if it has no transparency */
     "in vec2 place;\n"
     "out vec4 result;\n"
     "void main() {\n"
-    "    result = vec4(texture(picture, place).rgb, 1.0);\n"
+    "    vec4 color = texture(picture, place);\n"
+    "    result = vec4(color.rgb, max(color.a, opaque));\n"
     "}\n";
 
 /* how far lamps shine, in the game's pixels */
@@ -236,7 +239,7 @@ static SDL_GLContext context;
 static matrix projection;
 
 static GLuint model_program, picture_program;
-static GLint model_matrix, model_view, model_color, picture_matrix;
+static GLint model_matrix, model_view, model_color, picture_matrix, picture_opaque;
 static GLint model_style, model_material, model_sun;
 static GLint model_lamps, model_lamp_place, model_lamp_color;
 static int lamps = 0;
@@ -331,6 +334,7 @@ static bool setup(const gl_version *version) {
         build_program(version->shader_start, picture_vertex_shader, picture_fragment_shader);
     if (picture_program == 0) return false;
     picture_matrix = gl.GetUniformLocation(picture_program, "matrix");
+    picture_opaque = gl.GetUniformLocation(picture_program, "opaque");
     gl.UseProgram(picture_program);
     gl.Uniform1i(gl.GetUniformLocation(picture_program, "picture"), 0);
 
@@ -413,6 +417,9 @@ void render_shutdown(void) {
 void render_resize(int w, int h) {
     double ratio = (double)w / (double)h;
     double top = tan(30.0 * SDL_PI_D / 180.0); /* 60 degree field of view */
+
+    /* see further up and down on a tall screen, rather than lose the sides */
+    if (ratio < RENDER_MINRATIO) top *= RENDER_MINRATIO / ratio;
 
     screen_w = w;
     screen_h = h;
@@ -611,9 +618,9 @@ void render_triangles(int first_index, int index_count) {
                     (const void *)(first_index * sizeof(Uint32)));
 }
 
-void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, double h) {
-    matrix m;
-
+/* m takes 0,0 to 1,-1 to where it goes */
+static void draw_picture(const void *pixels, int pixel_w, int pixel_h, const matrix *m,
+                         bool opaque) {
     gl.BindTexture(GL_TEXTURE_2D, picture_texture);
     if (pixel_w != picture_w || pixel_h != picture_h) {
         gl.TexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, pixel_w, pixel_h, 0, GL_RGBA, GL_UNSIGNED_BYTE,
@@ -625,19 +632,45 @@ void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, doub
                          pixels);
     }
 
-    matrix_push();
-    matrix_scale(w, h, 1.0);
-    matrix_multiply(&m, &projection, matrix_current());
-    matrix_pop();
-
     gl.UseProgram(picture_program);
     gl.BindVertexArray(picture_array);
-    send_matrix(picture_matrix, &m);
+    send_matrix(picture_matrix, m);
+    gl.Uniform1f(picture_opaque, opaque ? 1.0 : 0.0);
     gl.DrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 
     /* ready for more models */
     gl.UseProgram(model_program);
     gl.BindVertexArray(model_array);
+}
+
+void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, double h) {
+    matrix m;
+
+    matrix_push();
+    matrix_scale(w, h, 1.0);
+    matrix_multiply(&m, &projection, matrix_current());
+    matrix_pop();
+    draw_picture(pixels, pixel_w, pixel_h, &m, true);
+}
+
+void render_overlay(const void *pixels, int pixel_w, int pixel_h, double x, double y, double w,
+                    double h) {
+    matrix m;
+
+    matrix_push();
+    matrix_identity();
+    matrix_translate(2.0 * x / screen_w - 1.0, 1.0 - 2.0 * y / screen_h, 0.0);
+    matrix_scale(2.0 * w / screen_w, 2.0 * h / screen_h, 1.0);
+    m = *matrix_current();
+    matrix_pop();
+
+    gl.Disable(GL_DEPTH_TEST);
+    gl.Enable(GL_BLEND);
+    /* leaves the window itself opaque */
+    gl.BlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+    draw_picture(pixels, pixel_w, pixel_h, &m, false);
+    gl.Disable(GL_BLEND);
+    gl.Enable(GL_DEPTH_TEST);
 }
 
 void render_read_pixels(int w, int h, void *pixels) {

@@ -73,6 +73,7 @@ set(PACIFI3D_SOURCES
     src/settings.c
     src/sound.c
     src/torn.c
+    src/touch.c
     src/video.c
     src/video3d.c
     src/wsg.c

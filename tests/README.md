@@ -12,8 +12,9 @@ tests/run.py all
 | --- | --- | --- |
 | `zip` | 20,000 good and damaged pieces of compressed data give what zlib gives | 5 seconds |
 | `switches` | Coins, lives, extra life and difficulty in `settings.txt` reach the game | 5 seconds |
+| `touch` | A touchscreen can insert a coin, start, steer and press buttons | 5 seconds |
 | `cutscenes` | All three play, and the game goes on afterwards | 1 minute |
-| `all` | The three above | 1 minute |
+| `all` | The four above | 1 minute |
 | `compare main` | Pictures are the same as those of another branch, tag or commit | 1 minute |
 | `capture folder` | Nothing, but keeps pictures of a game to look at | |
 

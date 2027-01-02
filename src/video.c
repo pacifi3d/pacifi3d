@@ -15,6 +15,7 @@
 
 #include "pacifi3d.h"
 #include "settings.h"
+#include "touch.h"
 #include "video3d.h"
 
 /*-- Defines -----------------------------------------------------------------*/
@@ -77,6 +78,7 @@ static void get_settings(settings *s) {
     s->fullscreen = fullscreen;
     s->tilt = rotx;
     s->turn = rotz;
+    s->joystick_right = touch_stick_right;
     s->arcade = arcade;
 }
 
@@ -97,6 +99,7 @@ static void load_settings(void) {
     fullscreen = s.fullscreen;
     rotx = s.tilt;
     rotz = s.turn;
+    touch_stick_right = s.joystick_right;
     arcade = s.arcade;
 }
 
@@ -630,6 +633,36 @@ static int tile_address(int column, int row) {
     return 32 * from_right + row - 2;
 }
 
+/* Where the tiles after some text in a row are, or -1 if it isn't there. Letters are
+ * the same as in ASCII. */
+static int find_text(int row, const char *text) {
+    int length = SDL_strlen(text);
+    int column, i;
+
+    for (column = 0; column + length <= COLUMNS; column++) {
+        for (i = 0; i < length; i++) {
+            if (tile_numbers[tile_address(column + i, row)] != text[i]) break;
+        }
+        if (i == length) return column + length;
+    }
+    return -1;
+}
+
+int video_credits(void) {
+    int column = find_text(ROWS - 1, "CREDIT");
+    int credits = 0;
+
+    if (column < 0) return find_text(ROWS - 1, "FREE") >= 0 ? 1 : -1;
+
+    for (; column < COLUMNS; column++) {
+        int tile = tile_numbers[tile_address(column, ROWS - 1)];
+
+        if (tile >= '0' && tile <= '9') tile -= '0';
+        if (tile < 10) credits = 10 * credits + tile;
+    }
+    return credits;
+}
+
 static void video_emulate_video(void) {
     int column, row, i;
 
@@ -787,6 +820,15 @@ static void video_pacman_view(void) {
     matrix_rotate(-90, 1, 0, 0);
 }
 
+/* The picture is as tall as the window. In one narrower than RENDER_MINRATIO there
+ * is room for it to grow, until it is as wide as the window. */
+static double classic_size(void) {
+    double ratio = (double)width / height;
+    double widest = RENDER_MINRATIO * SCREENHEIGHT / SCREENWIDTH;
+
+    return SDL_clamp(RENDER_MINRATIO / ratio, 1.0, widest);
+}
+
 void video_draw_screen(void) {
     choose_view();
 
@@ -823,10 +865,14 @@ void video_draw_screen(void) {
         matrix_translate(-1.40, 1.00, 0.5);
         matrix_scale(0.75, 0.75, 0.75);
     } else {
+        double size = classic_size();
+
+        matrix_scale(size, size, 1.0);
         matrix_translate(-0.9, 1.4, 0.0);
         matrix_scale(3.2, 3.2, 1.0);
     }
     drawpacman2D();
+    touch_draw();
 
     /* render frame */
     SDL_GL_SwapWindow(window);

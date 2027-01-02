@@ -44,6 +44,10 @@ typedef enum {
 
 #define MAXLAMPS 5
 
+/* Width that is always in view, compared to the usual height. Windows narrower than
+ * this see further up and down instead. */
+#define RENDER_MINRATIO 1.25
+
 /* call at the start, and when the window changes size */
 void render_resize(int w, int h);
 
@@ -70,6 +74,11 @@ void render_triangles(int first_index, int index_count);
 double render_viewer_angle(void);
 /* draws a flat RGBX picture from 0,0 to w,-h, using the current matrix */
 void render_picture(const void *pixels, int pixel_w, int pixel_h, double w, double h);
+
+/* An RGBA picture with transparency, placed in pixels from the top left of the
+ * window */
+void render_overlay(const void *pixels, int pixel_w, int pixel_h, double x, double y, double w,
+                    double h);
 
 /* copies what was drawn, as RGBA from the bottom row up */
 void render_read_pixels(int w, int h, void *pixels);

@@ -20,14 +20,14 @@
         android:enableOnBackInvokedCallback="false">
 
         <!-- for SDL, which sets it again when the game's window opens -->
-        <meta-data android:name="SDL_ENV.SDL_ORIENTATIONS" android:value="LandscapeLeft LandscapeRight" />
+        <meta-data android:name="SDL_ENV.SDL_ORIENTATIONS" android:value="LandscapeLeft LandscapeRight Portrait PortraitUpsideDown" />
 
         <activity
             android:name="org.libsdl.app.SDLActivity"
             android:exported="true"
             android:launchMode="singleInstance"
             android:alwaysRetainTaskState="true"
-            android:screenOrientation="userLandscape"
+            android:screenOrientation="fullUser"
             android:configChanges="layoutDirection|locale|grammaticalGender|fontScale|fontWeightAdjustment|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|density|keyboard|keyboardHidden|navigation|touchscreen"
             android:preferMinimalPostProcessing="true">
 
@@ -46,7 +46,7 @@
             android:label="@string/licenses"
             android:taskAffinity="${applicationId}.licenses"
             android:excludeFromRecents="true"
-            android:screenOrientation="userLandscape"
+            android:screenOrientation="fullUser"
             android:theme="@style/Licenses">
 
             <intent-filter>

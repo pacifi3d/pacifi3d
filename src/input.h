@@ -25,6 +25,10 @@ void input_shutdown(void);
 void processEvents(void);
 void input_direction(int);
 void input_start(bool down);
+void input_coin(bool down);
+/* Hold the joystick towards NORTH and so on, as seen by the player, or let it go */
+void input_steer(int bearing);
+void input_let_go(void);
 
 Uint8 input_port_0_r(int Addr);
 Uint8 input_port_1_r(int Addr);

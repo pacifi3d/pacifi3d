@@ -23,6 +23,7 @@
 extern Uint8 memory[0x10000];
 extern int display_mode;
 extern void input_direction(int bearing);
+extern Uint8 input_port_0_r(int address);
 
 #define MAINSTATE 0x4e00
 #define LEVELSTATE 0x4e04
@@ -43,7 +44,7 @@ enum { STARTING, DEMO, COININ, PLAYING };
 /* two minutes of the game's time */
 #define MAXFRAMES 7200
 
-static enum { WATCH, PLAY, SWITCHES, CUTSCENE } test;
+static enum { WATCH, PLAY, SWITCHES, CUTSCENE, TOUCH } test;
 static FILE *pictures;
 static int gl_errors = 0;
 
@@ -302,7 +303,144 @@ static void test_cutscene(void) {
 }
 
 /*---------------------------------------------------------------------------*/
+/* fingers, at places from 0.0 to 1.0 */
+
+static void finger(SDL_EventType type, int id, double x, double y) {
+    SDL_Event event;
+
+    SDL_zero(event);
+    event.type = type;
+    event.tfinger.touchID = 1;
+    event.tfinger.fingerID = id;
+    event.tfinger.x = x;
+    event.tfinger.y = y;
+    SDL_PushEvent(&event);
+}
+
+static void tap_with(int id, double x, double y) {
+    finger(SDL_EVENT_FINGER_DOWN, id, x, y);
+    finger(SDL_EVENT_FINGER_UP, id, x, y);
+}
+
+static void tap(double x, double y) { tap_with(1, x, y); }
+
+/* The directions held, as the game sees them: 1 up, 2 left, 4 right, 8 down */
+static int held(void) { return ~input_port_0_r(0) & 15; }
+
+static void test_touch(void) {
+    static enum { SETTLE, COIN, START, STEER, DONE } step = SETTLE;
+    static int frames = 0, seen[5], tilted, key_held, still, moved, old_view, credits;
+    int state = memory[MAINSTATE];
+
+    frames++;
+    switch (step) {
+        case SETTLE:
+            if (state != DEMO || memory[LIVESGIVEN] == 0) frames = 0;
+            if (frames >= SETTLED) {
+                tap(0.5, 0.5);
+                step = COIN;
+                frames = 0;
+            }
+            break;
+        case COIN:
+            if (frames == 60) {
+                printf("TEST coin=%d\n", memory[CREDITS]);
+                tap(0.5, 0.5);
+                step = START;
+            }
+            break;
+        case START:
+            if (state == PLAYING && memory[LEVELSTATE] == MOVING) {
+                step = STEER;
+                frames = 0;
+            }
+            break;
+        case STEER:
+            /* From the middle of the joystick: up, left, down and right without being
+             * lifted, then let go */
+            if (frames == 2) finger(SDL_EVENT_FINGER_DOWN, 1, 0.25, 0.667);
+            if (frames == 3) finger(SDL_EVENT_FINGER_MOTION, 1, 0.25, 0.5);
+            if (frames == 5) seen[0] = held();
+            if (frames == 6) finger(SDL_EVENT_FINGER_MOTION, 1, 0.05, 0.6);
+            if (frames == 8) seen[1] = held();
+            if (frames == 9) finger(SDL_EVENT_FINGER_MOTION, 1, 0.22, 0.9);
+            if (frames == 11) seen[2] = held();
+            /* still to the right after coming back a little, as it doesn't move */
+            if (frames == 12) finger(SDL_EVENT_FINGER_MOTION, 1, 0.9, 0.6);
+            if (frames == 12) finger(SDL_EVENT_FINGER_MOTION, 1, 0.4, 0.6);
+            if (frames == 14) seen[3] = held();
+            if (frames == 15) finger(SDL_EVENT_FINGER_UP, 1, 0.4, 0.6);
+            if (frames == 17) seen[4] = held();
+
+            /* two fingers, which don't steer */
+            if (frames == 18) {
+                finger(SDL_EVENT_FINGER_DOWN, 1, 0.6, 0.4);
+                finger(SDL_EVENT_FINGER_DOWN, 2, 0.8, 0.4);
+                finger(SDL_EVENT_FINGER_MOTION, 1, 0.4, 0.4);
+                finger(SDL_EVENT_FINGER_MOTION, 2, 0.6, 0.4);
+            }
+            if (frames == 20) tilted = held() == 0;
+            if (frames == 20) {
+                finger(SDL_EVENT_FINGER_UP, 1, 0.4, 0.4);
+                finger(SDL_EVENT_FINGER_UP, 2, 0.6, 0.4);
+            }
+
+            /* a key takes over from the joystick */
+            if (frames == 22) finger(SDL_EVENT_FINGER_DOWN, 1, 0.3, 0.7);
+            if (frames == 23) finger(SDL_EVENT_FINGER_MOTION, 1, 0.3, 0.5);
+            if (frames == 25) key(SDL_SCANCODE_LEFT, true);
+            if (frames == 27) key_held = held();
+            if (frames == 27) key(SDL_SCANCODE_LEFT, false);
+            if (frames == 28) finger(SDL_EVENT_FINGER_UP, 1, 0.3, 0.5);
+
+            /* the other hand can press buttons while steering */
+            if (frames == 30) finger(SDL_EVENT_FINGER_DOWN, 1, 0.3, 0.7);
+            if (frames == 31) finger(SDL_EVENT_FINGER_MOTION, 1, 0.3, 0.5);
+            /* On the button for the view. The first shows the buttons, and neither is a coin */
+            if (frames == 33) {
+                old_view = display_mode;
+                credits = memory[CREDITS];
+                tap_with(2, 290.0 / 320.0, 30.0 / 240.0);
+            }
+            if (frames == 35 && display_mode != old_view) old_view = -1;
+            if (frames == 36) tap_with(2, 290.0 / 320.0, 30.0 / 240.0);
+            if (frames == 38) still = held();
+
+            /* to the other side, where the buttons were */
+            if (frames == 38) tap_with(2, 290.0 / 320.0, 186.0 / 240.0);
+            if (frames == 40) finger(SDL_EVENT_FINGER_UP, 1, 0.3, 0.5);
+            if (frames == 41) finger(SDL_EVENT_FINGER_DOWN, 1, 0.25, 0.667);
+            if (frames == 41) finger(SDL_EVENT_FINGER_MOTION, 1, 0.25, 0.5);
+            if (frames == 43) moved = held() == 0;
+            if (frames == 43) finger(SDL_EVENT_FINGER_UP, 1, 0.25, 0.5);
+            if (frames == 44) finger(SDL_EVENT_FINGER_DOWN, 1, 0.75, 0.667);
+            if (frames == 44) finger(SDL_EVENT_FINGER_MOTION, 1, 0.75, 0.5);
+            if (frames == 46) moved = moved && held() != 0;
+            if (frames == 50) {
+                printf("TEST other_side=%d\n", moved);
+                printf("TEST steered=%d,%d,%d,%d,%d\n", seen[0], seen[1], seen[2], seen[3],
+                       seen[4]);
+                printf("TEST still_steering=%d\n", still);
+                printf("TEST two_fingers_steer=%d\n", !tilted);
+                printf("TEST key=%d\n", key_held);
+                printf("TEST view=%d\n", display_mode - old_view);
+                printf("TEST more_credits=%d\n", memory[CREDITS] - credits);
+                finish();
+                step = DONE;
+            }
+            break;
+        case DONE:
+            break;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
 /* in place of SDL's */
+
+/* there is no touchscreen to ask about */
+SDL_DECLSPEC SDL_TouchDeviceType SDLCALL SDL_GetTouchDeviceType(SDL_TouchID id) {
+    return SDL_TOUCH_DEVICE_DIRECT;
+}
 
 SDL_DECLSPEC void SDLCALL SDL_DelayNS(Uint64 ns) {}
 
@@ -334,6 +472,7 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
         if (name != NULL && !strcmp(name, "play")) test = PLAY;
         if (name != NULL && !strcmp(name, "switches")) test = SWITCHES;
         if (name != NULL && !strcmp(name, "cutscene")) test = CUTSCENE;
+        if (name != NULL && !strcmp(name, "touch")) test = TOUCH;
         at = getenv("TEST_AT");
         view = getenv("TEST_VIEW");
         level = getenv("TEST_LEVEL");
@@ -353,6 +492,7 @@ SDL_DECLSPEC bool SDLCALL SDL_GL_SwapWindow(SDL_Window *window) {
     }
     if (test == SWITCHES) test_switches(frame, credits);
     if (test == CUTSCENE) test_cutscene();
+    if (test == TOUCH) test_touch();
 
     if (pictures != NULL && at != NULL && frame > 0) {
         if (listed(at, frame)) keep_picture(window, frame);

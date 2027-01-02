@@ -26,6 +26,7 @@ const char *const view_names[MAX_VIEWS] = {
     [CHASE_VIEW] = "chase",
 };
 static const char *const switch_names[2] = {"off", "on"};
+static const char *const side_names[2] = {"left", "right"};
 static const char *const coins_names[MAX_COINS] = {
     [COINS_FREE] = "free",
     [COINS_1] = "1",
@@ -64,11 +65,12 @@ static bool settings_path(char *path, size_t size, const char *extra) {
 
 static void settings_write(const settings *s, char *text, size_t size) {
     SDL_snprintf(text, size,
-                 "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\n"
+                 "style=%s\nview=%s\nfullscreen=%s\ntilt=%.2f\nturn=%.2f\njoystick=%s\n"
                  "coins=%s\nlives=%s\nbonus=%s\ndifficulty=%s\n",
                  style_names[s->style], view_names[s->view], switch_names[s->fullscreen], s->tilt,
-                 s->turn, coins_names[s->arcade.coins], lives_names[s->arcade.lives],
-                 bonus_names[s->arcade.bonus], difficulty_names[s->arcade.difficulty]);
+                 s->turn, side_names[s->joystick_right], coins_names[s->arcade.coins],
+                 lives_names[s->arcade.lives], bonus_names[s->arcade.bonus],
+                 difficulty_names[s->arcade.difficulty]);
 }
 
 /* the position of a name in a list, or otherwise if it isn't there */
@@ -117,6 +119,8 @@ void settings_load(settings *s) {
             s->tilt = find_number(value, MINTILT, MAXTILT, s->tilt);
         } else if (!SDL_strcasecmp(line, "turn")) {
             s->turn = find_number(value, MINTURN, MAXTURN, s->turn);
+        } else if (!SDL_strcasecmp(line, "joystick")) {
+            s->joystick_right = find_name(value, side_names, 2, s->joystick_right);
         } else if (!SDL_strcasecmp(line, "coins")) {
             s->arcade.coins = find_name(value, coins_names, MAX_COINS, s->arcade.coins);
         } else if (!SDL_strcasecmp(line, "lives")) {
