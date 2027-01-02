@@ -246,7 +246,9 @@ if(EMSCRIPTEN)
     # a folder for a web server, instead of the packages below
         include(cmake/weblicenses.cmake)
     install(FILES "$<TARGET_FILE:pacifi3d>" "$<TARGET_FILE_DIR:pacifi3d>/pacifi3d.wasm"
-        web/index.html web/web.js web/web.css web/icon.svg "${WEB_LICENSES}"
+        web/index.html web/web.js web/web.css web/manifest.json
+        web/icon.svg web/icon-192.png web/icon-512.png web/icon-maskable.png
+        web/icon-apple.png "${WEB_LICENSES}"
         DESTINATION .)
     return()
 endif()

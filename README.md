@@ -40,6 +40,11 @@ By default, Pacifi3D attempts to load `puckman`.
 
 Play at <https://pacifi3d.github.io/pacifi3d/>, without installing anything. It needs a browser with WebGL 2, as all recent ones have, and plays with a keyboard, a gamepad or [touch](#touch). Choose the zip files of your ROMs the first time. They and the settings stay in that browser's own storage, and aren't sent anywhere. The [arcade settings](#arcade-settings) can't be changed there yet.
 
+It can also be added to a phone's home screen, where it opens like an app without the browser around it. It still needs to be online to start.
+
+- **Android:** in Chrome's menu, choose Add to home screen, then Install.
+- **iPhone and iPad:** in Safari, press Share, then Add to Home Screen. Choose your ROMs again the first time you open it from there, as it doesn't share Safari's storage.
+
 ### Android
 
 The app is for phones and tablets with Android 8 or newer. It is on the [releases page](https://github.com/pacifi3d/pacifi3d/releases) as an `.apk` file, from version 0.5.0. Open it on the phone, and allow your browser or file manager to install apps when Android asks. Newer versions install over the one before and keep your ROMs and settings. It can also be [built](COMPILING). It plays with [touch](#touch) or a gamepad.

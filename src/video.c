@@ -636,7 +636,7 @@ static int tile_address(int column, int row) {
 /* Where the tiles after some text in a row are, or -1 if it isn't there. Letters are
  * the same as in ASCII. */
 static int find_text(int row, const char *text) {
-    int length = SDL_strlen(text);
+    int length = (int)SDL_strlen(text);
     int column, i;
 
     for (column = 0; column + length <= COLUMNS; column++) {

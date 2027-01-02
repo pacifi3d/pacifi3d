@@ -120,8 +120,12 @@ static bool button_wanted(int number) {
     if (buttons[number].press == video_fullscreen_toggle) return false; /* always is */
 #elif defined(SDL_PLATFORM_EMSCRIPTEN)
     if (buttons[number].press == video_fullscreen_toggle) {
-        /* not on an iPhone */
-        return EM_ASM_INT({ return document.fullscreenEnabled ? 1 : 0; }) != 0;
+        /* not on an iPhone, or when installed on a phone, where it always is */
+        return EM_ASM_INT({
+                   if (document.fullscreenElement) return 1;
+                   if (matchMedia('(display-mode: fullscreen)').matches) return 0;
+                   return document.fullscreenEnabled ? 1 : 0;
+               }) != 0;
     }
 #endif
     return true;
