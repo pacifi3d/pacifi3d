@@ -2,7 +2,8 @@ Pacifi3D (C) 2005 Fosters
 =========================
 
 Unreleased:
-- Plays in a browser.
+- Plays in a browser, and can be added to a phone's home screen
+  from there.
 - Touch controls, in the browser and on Android. Steer with
   the joystick. Tap for a coin and to start, and drag with two
   fingers to tilt the maze.
