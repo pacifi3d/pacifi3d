@@ -15,9 +15,11 @@
 #define MAXFILES 16
 #define MAXSIZE (16 * 1024 * 1024) /* these are much smaller */
 
-#define FIRST_TIME                                                    \
-    "Pacifi3D plays the original arcade game, which isn't included. " \
-    "Choose your own copy of its ROMs, such as puckman.zip."
+#define FIRST_TIME                                                                       \
+    "Pacifi3D plays the original arcade game, which isn't included. "                    \
+    "Choose your own copy of its ROMs, such as puckman.zip.\n\n"                         \
+    "To play, tap to insert a coin, and tap again to start. Steer with the joystick. A " \
+    "gamepad works too."
 #define NOT_ENOUGH                                                             \
     "Those files don't have all the ROMs of a game that Pacifi3D knows.\n\n"   \
     "It can play these: " GAMES_1 " " GAMES_2                                  \

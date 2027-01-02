@@ -77,7 +77,7 @@ Look at captured pictures too when something is meant to look different.
 
 ## Plans
 
-Android: the app in `android/` starts, chooses ROMs and plays with a gamepad. The web version
-plays with a keyboard or gamepad. Next: touch controls, the same for both.
+The Android app in `android/` and the web version both play with touch, in `src/touch.c`, or a
+gamepad. Next: arcade settings for both, as neither has a `settings.txt` to change.
 
 Not started, and to be discussed first: Ms. Pac-Man and saved states.

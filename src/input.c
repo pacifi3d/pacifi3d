@@ -11,6 +11,7 @@
 #include <stdlib.h>
 
 #include "pacifi3d.h"
+#include "touch.h"
 
 /* Joystick definitions */
 #define NUMPADS 2
@@ -70,11 +71,15 @@ static Uint32 turnkey[4][9];
 
 static Uint32 direction = 0;
 
+static Uint32 steered = 0; /* the direction held by a touchscreen */
+
 arcade_settings arcade = {COINS_1, LIVES_3, BONUS_10000, NORMAL};
 
 /*--------------------------------------------------------------------------*/
 void input_init(void) {
     int i;
+
+    touch_init();
 
     /* Player 1 */
     keyup[SDL_SCANCODE_UP] = P1UP;
@@ -187,6 +192,25 @@ static void specialKey(SDL_Scancode key) {
     }
 }
 
+/* press or release keys */
+static void padKeys(Uint32 mask, bool down) {
+    if (down)
+        keys &= ~mask;
+    else
+        keys |= mask;
+}
+
+void input_let_go(void) {
+    padKeys(steered, false);
+    steered = 0;
+}
+
+/* something else is used to steer */
+static void leaveTouch(void) {
+    input_let_go();
+    touch_hide();
+}
+
 static void keyDown(SDL_Scancode key) {
     Uint32 val = ~keydown[key];
     /* process special keys */
@@ -195,6 +219,7 @@ static void keyDown(SDL_Scancode key) {
 
         /* process direction keys */
     } else if (val & P1MOTION) {
+        leaveTouch();
         val = turnkey[direction][val];
         keyup[key] = val;
         keys &= ~val;
@@ -219,16 +244,17 @@ static Pad *padFind(SDL_JoystickID id) {
     return NULL;
 }
 
-/* press or release keys belonging to the pad's player */
-static void padKeys(Uint32 mask, bool down) {
-    if (down)
-        keys &= ~mask;
-    else
-        keys |= mask;
-}
-
 /* player 1's start button */
 void input_start(bool down) { padKeys(P1START, down); }
+void input_coin(bool down) { padKeys(COIN1, down); }
+
+void input_steer(int bearing) {
+    static const Uint32 bits[4] = {P1UP, P1RIGHT, P1DOWN, P1LEFT};
+
+    input_let_go();
+    steered = turnkey[direction][bits[bearing]];
+    padKeys(steered, true);
+}
 
 /* The maze directions being pressed. Two held directions can mean the same one,
  * if Pac-Man turned after the first was pressed. */
@@ -261,7 +287,8 @@ static void padMotion(Pad *pad, Uint32 buttons, Uint32 stick) {
     after = padTurned(pad);
 
     padKeys((before & ~after) << shift, false);
-    padKeys((after & ~before) << shift, true);
+    if (shift == 0 && (after & ~before)) leaveTouch();
+    padKeys(after << shift, true);
 }
 
 /* let go of everything */
@@ -519,6 +546,13 @@ void processEvents(void) {
                 mouseMotion(event.motion.xrel, event.motion.yrel);
                 break;
 
+            case SDL_EVENT_FINGER_DOWN:
+            case SDL_EVENT_FINGER_MOTION:
+            case SDL_EVENT_FINGER_UP:
+            case SDL_EVENT_FINGER_CANCELED:
+                touch_event(&event.tfinger);
+                break;
+
             case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
                 video_resize(event.window.data1, event.window.data2);
                 break;
@@ -536,6 +570,7 @@ void processEvents(void) {
         }
     }
     padTilt();
+    touch_frame();
 }
 
 /*--------------------------------------------------------------------------*/

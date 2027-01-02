@@ -2,7 +2,13 @@ Pacifi3D (C) 2005 Fosters
 =========================
 
 Unreleased:
-- Plays in a browser, with a keyboard or gamepad.
+- Plays in a browser.
+- Touch controls, in the browser and on Android. Steer with
+  the joystick. Tap for a coin and to start, and drag with two
+  fingers to tilt the maze.
+- All of the maze is seen in a tall window, or on a phone held upright.
+  Classic view fills its width, like the original upright screen.
+- The Android app turns with the phone.
 
 
 2027-01-01: Pacifi3D 0.5.0

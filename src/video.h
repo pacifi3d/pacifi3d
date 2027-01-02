@@ -34,6 +34,9 @@ void video_mouse_rot(double xrel, double yrel);
 render_material_type tile_material(int tile);
 void video_inc_tile(void);
 void video_dec_tile(void);
+/* The credits shown on the screen, with free play as one. -1 if it doesn't show
+ * any, as while playing. */
+int video_credits(void);
 
 extern Uint8 tilerom[0x1000];
 extern Uint8 spriterom[0x1000];
